@@ -1,0 +1,9 @@
+node_modules
+dist
+data
+data-demo
+.env
+.DS_Store
+*.log
+tests/.tmp
+logs

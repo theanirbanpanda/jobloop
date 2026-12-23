@@ -1,0 +1,133 @@
+# JobLoop
+
+JobLoop is a daily job-search agent for India, built to run on your own computer. It fetches live roles located in India (plus remote roles open worldwide), scores them against your resume and preferences, prepares applications, submits them on Greenhouse, Lever and Ashby, and keeps a record you can review.
+
+- **Review first (default):** JobLoop prepares each application. Nothing is sent until you approve it.
+- **Apply automatically:** each daily run submits matching roles up to your daily limit. CAPTCHAs, unusual questions and failed submissions pause for your review. Nothing is sent twice.
+- **Manual roles:** jobs on other company sites are listed with an "Open job page" button. After you apply there, press **Mark applied** to track it in your applications.
+
+Everything stays on this computer: the database (`data/jobloop.db`), resumes (`data/resumes/`) and screenshots (`data/screenshots/`).
+
+## Setup
+
+Needs Node.js 22 or newer (tested on Node 26) on macOS, Linux or Windows.
+
+```bash
+npm install
+npm run browser:install   # downloads the Chromium browser once
+npm run build             # builds the web UI into dist/web
+npm start                 # http://127.0.0.1:8787
+```
+
+Open http://127.0.0.1:8787 and finish the five-step setup: resume, contact details, target roles, automation, review.
+
+For development with hot reload, use `npm run dev` (web on http://127.0.0.1:5173, API on 8787).
+
+## India-only design and experience answers
+
+- **India only:** the app answers location questions with India, treats you as authorised to work in India, and only keeps jobs located in India or remote roles open worldwide. A remote role limited to the US, Europe or another region is dropped.
+- **Total vs relevant experience:** during setup you give two numbers. Total experience is all work experience and is read from your resume when possible. Relevant experience is paid experience in the role you are targeting; enter 0 if you are switching fields. Questions about total or industry experience use the total. Questions about a specific skill, field or “relevant experience” use the relevant number. “Do you have N+ years…” questions become Yes or No from the same rule.
+
+## Daily use
+
+1. Keep the server running. `npm start` serves the UI and the scheduler in one process.
+2. JobLoop runs once a day at your chosen time (default 09:00 Asia/Kolkata). If the app was closed at that time, the run starts shortly after it opens.
+3. Open **Overview** to see the daily brief and the latest run. Open **Matches** to review roles and apply or skip. Open **Applications** to approve, answer questions, retry failures and update stages.
+4. To run without a terminal window on macOS, install the background service after `npm run build`:
+
+```bash
+npm run service:install     # starts at login, keeps the schedule running
+npm run service:uninstall   # removes it; your data stays
+```
+
+Logs from the background service are in `logs/jobloop.out.log` and `logs/jobloop.err.log`.
+
+## What the agent does in one run
+
+1. Fetches jobs from Indian job boards by default: **LinkedIn Jobs**, **Instahyre**, **Internshala** and **Shine**, plus Indian company boards on Greenhouse (groww, slice), Lever (meesho, zeta, cred) and Ashby (atlan, navi). JobLoop is built for India: it keeps roles located in India and remote roles open worldwide, and drops everything else. The global remote feeds (Remotive, Arbeitnow, Remote OK, Jobicy) are off by default.
+2. Expands short titles (APM → Associate Product Manager) for every search. Opens the full posting on LinkedIn and Shine for the most relevant cards, so the score uses the real description and experience line.
+3. Filters by title, location, work arrangement, excluded companies and excluded keywords. It also drops roles that ask for more years than you have (more than your total experience + 1 year) and, if you are switching fields (relevant experience under 2 years), senior, lead and head roles.
+4. Merges the same role posted on several sites (same company, similar title, same city) and keeps one copy with the best score.
+5. Scores the rest against your resume (0–100). Thin postings with very little text cannot score high on one keyword alone.
+6. Stores relevant roles with the reasons for the score and the gaps it found.
+7. Plans applications for roles at or above your minimum score on supported forms. In review mode they wait for your OK. In auto mode they are queued within the daily limit. Portal roles (LinkedIn, Instahyre, Internshala, Shine) are never queued: open them from Matches and press **Mark applied** after you submit.
+8. Opens a real Chromium browser for each queued application, fills the form with your profile and resume, answers standard questions, writes a cover letter and submits.
+9. Checks for a confirmation, then saves the status, confirmation text, confirmation link and a screenshot to the application record. If anything is unclear, it stops and marks the item **Needs review**.
+10. Writes a log for every step. One run is processed at a time; a second request is refused until the first finishes.
+
+## Supported application forms
+
+| Site | Auto-fill and submit | Notes |
+| --- | --- | --- |
+| Greenhouse (`job-boards.greenhouse.io`, `boards.greenhouse.io`) | Yes | Standard fields, resume upload, custom questions from the board API, EEO questions declined. |
+| Lever (`jobs.lever.co`) | Yes | Standard fields, resume upload, links, custom questions. |
+| Ashby (`jobs.ashbyhq.com`) | Yes | Standard fields, resume upload, cover letter, yes/no and custom questions. |
+| Any other company site | No | Shown as **Company site**. Open it, apply by hand, then press **Mark applied**. |
+| LinkedIn Jobs, Instahyre, Internshala, Shine | No | These portals need your login, so JobLoop finds and scores the roles. Open the job, apply on the portal, then press **Mark applied**. |
+
+Limits and safety rules:
+
+- **CAPTCHA or bot check:** JobLoop never tries to bypass it. The application moves to **Needs review** with a screenshot. Open the job page and finish it by hand.
+- **Unknown required questions:** JobLoop stops and asks you. You answer on the Applications page; the answers are saved to your saved answers and reused. JobLoop only answers questions it can support from your profile, resume or answer bank. It skips legal, demographic, disability, veteran and salary-history questions.
+- **No AI key needed:** matching, cover letters and form filling work with a local model. An optional OpenAI-compatible AI can add a second opinion on scores, tailor cover letters and answer non-sensitive free-text questions. It never invents facts.
+- **Double-submit guard:** an application interrupted by a crash or shutdown is marked **Needs review** after restart, not retried automatically. Check the job page first, then press Retry.
+- A job is fingerprinted by source and job ID, so the same role is never queued twice. An application you already submitted is never sent again.
+
+## Settings
+
+- **Profile & resume:** contact details used on forms, work authorization, notice period, expected salary, links. Upload a PDF, DOCX or TXT resume; earlier versions are kept.
+- **Job search:** target roles, locations, work arrangement, minimum match score, per-run and daily limits, job age limit, excluded companies and keywords.
+- **Automation:** review or auto mode, consent checkbox (needed for auto mode), daily time and time zone, hidden browser window, AI cover-letter tailoring.
+- **Sources (defaults, no screen needed):** Indian boards LinkedIn Jobs, Instahyre, Internshala and Shine are on. Global remote feeds are off. Greenhouse company boards that hire in India are on and can auto-submit. Naukri and Google Jobs block automated access, so JobLoop does not fetch them. Adzuna (India) is optional and needs a free API key.
+- **AI:** enable, set base URL, model and API key. The key is hidden after saving and stays on this computer. Use **Test connection** after saving.
+- **Answer bank:** questions and standard answers reused on every form. Answers you give on the Applications page are added here automatically.
+
+## Environment variables
+
+| Variable | Default | Use |
+| --- | --- | --- |
+| `PORT` | `8787` | Web server port. |
+| `HOST` | `127.0.0.1` | Bind address. Keep loopback unless you know what you are doing. |
+| `JOBLOOP_DATA_DIR` | `./data` | Put the database, resumes and screenshots somewhere else. |
+| `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | empty | Fallback AI settings when none are set in the UI. |
+| `APPLY_HEADLESS` | `true` | Set `false` to show the browser window. |
+
+## Demo data and previews
+
+`npm run seed:demo` fills a separate folder `./data-demo` with a sample profile, jobs, applications, runs and logs. It never touches `./data`.
+
+```bash
+npm run seed:demo
+npm run build
+JOBLOOP_DATA_DIR=./data-demo JOBLOOP_DEMO=1 npm start
+```
+
+`JOBLOOP_DEMO=1` turns off the scheduler so the sample data stays unchanged. Delete `data-demo` when you are done.
+
+## Checks
+
+```bash
+npm run typecheck   # server and web TypeScript
+npm test            # unit tests: scoring, helpers, database, recovery
+npm run build       # production web build
+```
+
+## Project layout
+
+```
+server/        Express API, SQLite data layer, pipeline, scheduler, job sources, matcher, AI, form adapters
+server/apply/  Playwright browser automation for Greenhouse, Lever and Ashby
+shared/        Types and formatting shared by server and web
+src/           React web app (Overview, Matches, Applications, Settings, Onboarding)
+scripts/       Demo seed and macOS service scripts
+tests/         Unit tests (node:test)
+data/          Your ledger, resumes and screenshots (created on first run, ignored by git)
+```
+
+## Troubleshooting
+
+- **"A run is already in progress":** wait for the current run to finish. The Overview page shows its status.
+- **Sources show errors:** public job boards sometimes time out or rate-limit. A run still completes with the sources that answered; check the run log on the Overview page.
+- **Lever or Ashby pauses on a security check:** the site's bot protection blocked the headless browser. Open the job page and submit by hand, or retry once.
+- **Resume not readable:** scanned image PDFs have no text. Upload a text-based PDF, DOCX or TXT.
+- **Forgot your AI key after saving:** it is hidden on purpose. Paste a new key to replace it.
