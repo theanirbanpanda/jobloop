@@ -9,7 +9,8 @@ on:
     - cron: '30 5 * * 1,4'
   workflow_dispatch:
   issues:
-    types: [opened, labeled]
+    # One event per issue. The site buttons always open a new issue with the label already set.
+    types: [opened]
 
 permissions:
   contents: write

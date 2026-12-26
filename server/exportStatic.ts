@@ -74,7 +74,8 @@ export function exportStaticSnapshot(outDir: string): StaticExportResult {
   const time = validTime(settings.automation.scheduleTime) ? settings.automation.scheduleTime : '09:00';
   // The hosted workflow runs on Monday and Thursday (0 = Sunday, so 1 = Monday and 4 = Thursday).
   const dashboard = buildDashboard(nextScheduledTime(time, tz, new Date(), [1, 4]));
-  dashboard.paused = process.env.JOBLOOP_PAUSED === '1';
+  const pausedFlag = process.env.JOBLOOP_PAUSED || '';
+  dashboard.paused = pausedFlag === '1' || pausedFlag === 'true';
   if (dashboard.activeResume) dashboard.activeResume = { ...dashboard.activeResume, text: '' };
   writeJson(dataOut, 'dashboard.json', dashboard);
 
