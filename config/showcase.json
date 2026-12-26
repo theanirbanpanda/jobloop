@@ -1,0 +1,96 @@
+{
+  "note": "Public showcase profile used by the hosted agent. Contact details are left blank on purpose.",
+  "settings": {
+    "profile": {
+      "firstName": "Anirban",
+      "lastName": "Panda",
+      "email": "",
+      "phone": "",
+      "location": "Pune, India",
+      "linkedin": "",
+      "github": "",
+      "portfolio": "",
+      "currentCompany": "",
+      "workAuthorization": "Yes",
+      "needsSponsorship": "No",
+      "yearsExperience": "3",
+      "noticePeriod": "3 months",
+      "expectedSalary": "12",
+      "startDate": "Immediately",
+      "pronouns": "",
+      "howDidYouHear": "LinkedIn",
+      "relocation": "Maybe",
+      "consentToTerms": false,
+      "relevantYears": "0"
+    },
+    "preferences": {
+      "titles": [
+        "Product Manager",
+        "Associate Product Manager",
+        "APM"
+      ],
+      "locations": [
+        "Pune",
+        "India",
+        "Remote",
+        "Hyderabad",
+        "Bengaluru",
+        "Kolkata"
+      ],
+      "remote": "any",
+      "employmentTypes": [],
+      "minScore": 72,
+      "dailyLimit": 8,
+      "maxPerRun": 10,
+      "maxAgeDays": 45,
+      "excludeCompanies": [],
+      "excludeKeywords": []
+    },
+    "automation": {
+      "applyMode": "review",
+      "scheduleEnabled": true,
+      "scheduleTime": "09:00",
+      "timezone": "Asia/Kolkata",
+      "aiTailor": true,
+      "headless": true
+    },
+    "sources": {
+      "remotive": false,
+      "arbeitnow": false,
+      "remoteok": false,
+      "jobicy": false,
+      "greenhouse": [
+        "groww",
+        "slice"
+      ],
+      "lever": [
+        "meesho",
+        "zeta",
+        "cred"
+      ],
+      "ashby": [
+        "atlan",
+        "navi"
+      ],
+      "adzuna": {
+        "enabled": false,
+        "appId": "",
+        "appKey": "",
+        "country": "in",
+        "what": "",
+        "where": ""
+      }
+    },
+    "ai": {
+      "enabled": false,
+      "baseUrl": "https://api.openai.com/v1",
+      "apiKey": "",
+      "model": "gpt-4o-mini"
+    },
+    "onboardingComplete": true
+  },
+  "resume": {
+    "originalName": "Anirban-Panda-Resume.txt",
+    "text": "ANIRBAN PANDA\nSUMMARY\nEnterprise IT professional with a CS background and 3 years of experience, operating as a product owner for workflow automation\nand GenAI agent rollouts. Transitioning into Associate Product Manager roles with grounded PM fundamentals and the hands-on\nability to build with AI—taking ideas from problem discovery and PRDs to live MVPs\nSKILLS\nProduct PRDs, User Journey, UI/UX, Roadmapping, Prioritization, MVP Scoping, Metrics & KPIs, Stakeholder Management\nAI RAG, LLM Evals, Guardrails & Harness Design, Prompt & Context Engineering, Agentic Workflows, MCP Servers\nTechnical Python, SQL (MySQL), REST APIs, React.js, Node.js, Git\nTools Cursor, Claude Code, Antigravity, Figma, Google Analytics, Excel, ServiceNow\nEXPERIENCE\nAssociate – SAP Workflow Automation, Cognizant Technology Solutions Jan 2024 – Present\n• Owned the end-to-end product lifecycle for access-control and master-data automation across 100+ systems for a Fortune 50\nCPG enterprise—from discovery, prioritization, and BRDs to backlog sequencing, UAT, and rollout—cutting manual effort by\n80% across 300+ monthly tickets.\n• Scoped, built, and drove adoption of GenAI agents across internal engineering teams (40+ engineers), cutting turnaround time\nfrom 5 days to 8 hours and reducing manual errors by up to 60%.\n• Managed cross-functional execution between client stakeholders, process owners, and engineering teams—resolving\nfunctional ambiguities, aligning implementation decisions with business requirements, and presenting delivery to leadership.\nSoftware Engineering Intern, LTIMindtree 2023\n• Completed structured training in Java, SQL and enterprise SDLC; executed guided development assignments in Agile sprints.\nPROJECTS\nMargsutra | Expedition Safety & Management Platform PRD | GitHub | Live\n• Led product discovery through 15+ trekker interviews, combining user insights with first-hand high-altitude experience to\nidentify a critical safety problem: loss of trekker visibility beyond cellular coverage. Authored the PRD, mapped user journeys\nand defined MVP scope, prioritizing live tracking, off-grid SOS and coordinated rescue.\n• Translated product requirements into end-to-end workflows spanning trip planning, booking and field operations for trekkers,\norganizers, guides and SAR teams; delivered real-time GPS tracking, geofence breach alerts, group proximity monitoring and\noffline location synchronization.\n• Designed an off-grid Search & Rescue (SAR) workflow — from ESP32 and LoRa-powered SOS, GPS, and vitals telemetry intake\nto medical-profile access, severity triage, responder dispatch, and auditable resolution — via an event-driven Express, Firestore,\nand Socket.IO console.\nNiveshLens | AI-Native Financial Risk & Research Platform GitHub\n• Led 0-to-1 discovery, PRD, and MVP prioritization for an AI financial intelligence platform validated with 20+ users—pairing\nLLMs (unstructured document reasoning) with deterministic logic to minimize AI errors in high-stakes workflows.\n• Designed a production-grade RAG and structured-extraction pipeline with an automated eval harness, citation verification, and\nprompt-injection guardrails—curbing hallucinations, optimizing latency and token costs, and enforcing SEBI regulatory\ncompliance.\n• Built an AI-native distribution model via a read-only MCP server, turning NiveshLens into a plug-and-play intelligence layer for\nexternal AI agents while keeping user portfolios zero-login and private.\nEDUCATION\nB.Tech, Computer Science & Engineering · University of Engineering and Management, Kolkata · CGPA 8.9 2023\nCERTIFICATIONS\nIBM Product Manager Professional Certificate (2026) · Pendo Product-led Certification (2026)\n"
+  }
+}

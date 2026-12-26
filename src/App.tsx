@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { DashboardData } from '../shared/types';
 import { formatDate } from '../shared/format';
-import { api, errText } from './api';
+import { STATIC_MODE, api, errText, showcase } from './api';
 import { Spinner, type ToastKind } from './ui';
 import Onboarding from './pages/Onboarding';
 import Overview from './pages/Overview';
@@ -21,12 +21,15 @@ import Settings from './pages/Settings';
 
 export type PageId = 'overview' | 'matches' | 'ledger' | 'settings';
 
-const NAV: { id: PageId; label: string; icon: typeof LayoutDashboard }[] = [
+const ALL_NAV: { id: PageId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'matches', label: 'Matches', icon: Sparkles },
   { id: 'ledger', label: 'Applications', icon: ClipboardList },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
+
+// The hosted showcase is read-only. Settings stay on the local app only.
+const NAV = STATIC_MODE ? ALL_NAV.filter((n) => n.id !== 'settings') : ALL_NAV;
 
 const PAGE_TITLES: Record<PageId, string> = {
   overview: 'Overview',
@@ -83,9 +86,13 @@ export default function App() {
   }, [refresh]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (activeRef.current) void refresh();
-    }, 2200);
+    // The hosted showcase polls for a newer snapshot; the local app polls while the agent is busy.
+    const timer = window.setInterval(
+      () => {
+        if (STATIC_MODE || activeRef.current) void refresh();
+      },
+      STATIC_MODE ? 15000 : 2200,
+    );
     return () => window.clearInterval(timer);
   }, [refresh]);
 
@@ -122,6 +129,15 @@ export default function App() {
   );
 
   const startRun = useCallback(async () => {
+    if (STATIC_MODE) {
+      if (!showcase.runUrl) {
+        showToast('This hosted showcase is read-only.', 'info');
+        return;
+      }
+      window.open(showcase.runUrl, '_blank', 'noopener');
+      showToast('GitHub opened in a new tab. Click "Create new issue" to start a search. Results show here in about 5 minutes.', 'info');
+      return;
+    }
     if (runStarting) return;
     setRunStarting(true);
     try {
@@ -219,6 +235,19 @@ export default function App() {
       </aside>
 
       <main className="main">
+        {STATIC_MODE ? (
+          <div className="showcase-bar">
+            <span>
+              <strong>Live showcase.</strong> JobLoop runs on GitHub every day at 09:00 IST. This page is read-only and
+              shows the latest run.
+            </span>
+            {showcase.repoUrl ? (
+              <a href={showcase.repoUrl} target="_blank" rel="noreferrer">
+                Source on GitHub
+              </a>
+            ) : null}
+          </div>
+        ) : null}
         <header className="topbar">
           <div>
             <div className="eyebrow">{today}</div>
@@ -232,7 +261,7 @@ export default function App() {
             ) : null}
             <button className="btn btn-primary" onClick={() => void startRun()} disabled={running || runStarting}>
               {running || runStarting ? <Spinner size={15} /> : <Play size={15} />}
-              {running ? 'Running…' : 'Run agent'}
+              {running ? 'Running…' : STATIC_MODE ? 'Run agent now' : 'Run agent'}
             </button>
           </div>
         </header>

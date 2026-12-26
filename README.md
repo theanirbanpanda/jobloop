@@ -42,6 +42,29 @@ npm run service:uninstall   # removes it; your data stays
 
 Logs from the background service are in `logs/jobloop.out.log` and `logs/jobloop.err.log`.
 
+## Hosted showcase (free, runs without your computer)
+
+JobLoop runs by itself on GitHub Actions and publishes a read-only site on GitHub Pages:
+https://theanirbanpanda.github.io/jobloop/
+
+- **Schedule:** the `JobLoop agent` workflow runs every day at 09:00 IST, with an 11:00 IST backup slot. The backup exits at once when the morning run finished. GitHub can delay a scheduled run by a few minutes and can drop one under load, so the manual button is the fallback.
+- **How it runs:** a fresh Ubuntu runner with Node runs `scripts/run-agent.ts`. The workflow restores the ledger from the `state` branch before the run, saves it back after the run, builds the static UI and deploys it to GitHub Pages.
+- **Manual fallback:** press **Run agent now** on the site, or open **Actions → JobLoop agent → Run workflow**. The site button opens a prefilled GitHub issue with the `run-agent` label; that starts the workflow and closes the issue when the run ends. The site refreshes by itself and shows the new results in about 5 minutes.
+- **Read-only:** the hosted site shows matches, prepared applications, runs and logs. Approving, applying, skipping and settings stay in the local app.
+- **Showcase profile:** `config/showcase.json` holds the profile and resume that the hosted agent uses. Contact details are blank on purpose. Do not put a real phone number, email address or private resume there: the repository and the Pages site are public.
+- **Review mode only:** the hosted demo never submits applications. Auto-submit stays in the local app.
+- **Cost:** free. GitHub Actions is free and unlimited for public repositories on standard runners, and GitHub Pages is free for public repositories.
+
+Hosted-build files: `.github/workflows/agent.yml`, `config/showcase.json`, `scripts/run-agent.ts`, `scripts/cloud-bootstrap.ts`, `scripts/export-static.ts`, `scripts/save-state.sh`, `scripts/keep-schedule.sh`.
+
+To try the hosted build locally:
+
+```bash
+VITE_STATIC=1 VITE_BASE=/jobloop/ VITE_GITHUB_REPO=theanirbanpanda/jobloop npm run build
+npm run export:static
+# serve dist/web under the /jobloop/ path to preview
+```
+
 ## What the agent does in one run
 
 1. Fetches jobs from Indian job boards by default: **LinkedIn Jobs**, **Instahyre**, **Internshala** and **Shine**, plus Indian company boards on Greenhouse (groww, slice), Lever (meesho, zeta, cred) and Ashby (atlan, navi). JobLoop is built for India: it keeps roles located in India and remote roles open worldwide, and drops everything else. The global remote feeds (Remotive, Arbeitnow, Remote OK, Jobicy) are off by default.

@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { ApplicationRecord, ApplicationStage, DashboardData } from '../../shared/types';
 import { ATS_LABELS, SOURCE_LABELS, STAGE_LABELS, formatDate, relativeTime } from '../../shared/format';
-import { api, errText } from '../api';
+import { STATIC_MODE, api, errText, showcase } from '../api';
 import {
   Badge,
   Empty,
@@ -56,7 +56,9 @@ interface Props {
 function Shot({ app }: { app: ApplicationRecord }) {
   const [failed, setFailed] = useState(false);
   if (!app.screenshotFile || failed) return null;
-  const src = `/api/applications/${app.id}/screenshot?t=${encodeURIComponent(app.updatedAt)}`;
+  const src = STATIC_MODE
+    ? `${showcase.dataBase}screenshots/${encodeURIComponent(app.screenshotFile)}`
+    : `/api/applications/${app.id}/screenshot?t=${encodeURIComponent(app.updatedAt)}`;
   return (
     <a className="shot-link" href={src} target="_blank" rel="noreferrer" title="Open screenshot in a new tab">
       <img className="shot" src={src} alt="Screenshot of the application page" onError={() => setFailed(true)} />
@@ -226,17 +228,20 @@ export default function Ledger({ dashboard, tick, selectedAppId, onSelect, openJ
         <div className="action-box box-amber">
           <div className="action-title">Ready for your review</div>
           <div className="action-text">
-            Check the cover letter below, then approve. JobLoop fills the form with your profile and resume and submits
-            it for you.
+            {STATIC_MODE
+              ? 'JobLoop prepared this application and wrote a cover letter. Sending is turned off in the public showcase.'
+              : 'Check the cover letter below, then approve. JobLoop fills the form with your profile and resume and submits it for you.'}
           </div>
           <div className="action-row">
-            <button
-              className="btn btn-primary btn-sm"
-              disabled={acting !== null}
-              onClick={() => void act('approve', () => api.approveApplication(a.id), 'Approved. Applying now.')}
-            >
-              {acting === 'approve' ? <Spinner size={14} /> : <Send size={14} />} Approve &amp; apply
-            </button>
+            {!STATIC_MODE ? (
+              <button
+                className="btn btn-primary btn-sm"
+                disabled={acting !== null}
+                onClick={() => void act('approve', () => api.approveApplication(a.id), 'Approved. Applying now.')}
+              >
+                {acting === 'approve' ? <Spinner size={14} /> : <Send size={14} />} Approve &amp; apply
+              </button>
+            ) : null}
             {linkBtn}
           </div>
           <Shot app={a} />
@@ -251,30 +256,40 @@ export default function Ledger({ dashboard, tick, selectedAppId, onSelect, openJ
             answer bank and reused next time.
           </div>
           <div className="answer-list">
-            {a.pendingQuestions.map((q, i) => (
-              <label className="field" key={q}>
-                <span className="field-label">
+            {STATIC_MODE ? (
+              a.pendingQuestions.map((q, i) => (
+                <div className="qa-q" key={q}>
                   Question {i + 1}: {q}
-                </span>
-                <textarea
-                  className="textarea"
-                  rows={3}
-                  value={drafts[draftKey(a.id, q)] ?? ''}
-                  onChange={(e) => setDrafts((d) => ({ ...d, [draftKey(a.id, q)]: e.target.value }))}
-                  placeholder="Type your answer"
-                />
-              </label>
-            ))}
+                </div>
+              ))
+            ) : (
+              a.pendingQuestions.map((q, i) => (
+                <label className="field" key={q}>
+                  <span className="field-label">
+                    Question {i + 1}: {q}
+                  </span>
+                  <textarea
+                    className="textarea"
+                    rows={3}
+                    value={drafts[draftKey(a.id, q)] ?? ''}
+                    onChange={(e) => setDrafts((d) => ({ ...d, [draftKey(a.id, q)]: e.target.value }))}
+                    placeholder="Type your answer"
+                  />
+                </label>
+              ))
+            )}
           </div>
-          {answerError ? (
+          {answerError && !STATIC_MODE ? (
             <div className="form-error">
               <AlertCircle size={15} /> {answerError}
             </div>
           ) : null}
           <div className="action-row">
-            <button className="btn btn-primary btn-sm" disabled={acting !== null} onClick={() => void submitAnswers()}>
-              {acting === 'answers' ? <Spinner size={14} /> : <Send size={14} />} Save answers &amp; retry
-            </button>
+            {!STATIC_MODE ? (
+              <button className="btn btn-primary btn-sm" disabled={acting !== null} onClick={() => void submitAnswers()}>
+                {acting === 'answers' ? <Spinner size={14} /> : <Send size={14} />} Save answers &amp; retry
+              </button>
+            ) : null}
             {linkBtn}
           </div>
           <Shot app={a} />
@@ -294,19 +309,21 @@ export default function Ledger({ dashboard, tick, selectedAppId, onSelect, openJ
               : ''}
           </div>
           <div className="action-row">
-            <button
-              className="btn btn-primary btn-sm"
-              disabled={acting !== null}
-              onClick={() =>
-                void act(
-                  'retry',
-                  () => (failed ? api.retryApplication(a.id) : api.approveApplication(a.id)),
-                  'Retrying the application now.',
-                )
-              }
-            >
-              {acting === 'retry' ? <Spinner size={14} /> : <RotateCcw size={14} />} Retry application
-            </button>
+            {!STATIC_MODE ? (
+              <button
+                className="btn btn-primary btn-sm"
+                disabled={acting !== null}
+                onClick={() =>
+                  void act(
+                    'retry',
+                    () => (failed ? api.retryApplication(a.id) : api.approveApplication(a.id)),
+                    'Retrying the application now.',
+                  )
+                }
+              >
+                {acting === 'retry' ? <Spinner size={14} /> : <RotateCcw size={14} />} Retry application
+              </button>
+            ) : null}
             {linkBtn}
           </div>
           <Shot app={a} />
@@ -326,15 +343,17 @@ export default function Ledger({ dashboard, tick, selectedAppId, onSelect, openJ
                 Open job page <ArrowUpRight size={14} />
               </a>
             ) : null}
-            <button
-              className="btn btn-outline btn-sm"
-              disabled={acting !== null}
-              onClick={() =>
-                void act('mark', () => api.markApplied(a.jobId), 'Marked as applied. Stage set to Applied.')
-              }
-            >
-              Mark applied
-            </button>
+            {!STATIC_MODE ? (
+              <button
+                className="btn btn-outline btn-sm"
+                disabled={acting !== null}
+                onClick={() =>
+                  void act('mark', () => api.markApplied(a.jobId), 'Marked as applied. Stage set to Applied.')
+                }
+              >
+                Mark applied
+              </button>
+            ) : null}
           </div>
           <Shot app={a} />
         </div>
@@ -366,7 +385,7 @@ export default function Ledger({ dashboard, tick, selectedAppId, onSelect, openJ
 
         {box}
 
-        {a.status === 'submitted' ? (
+        {a.status === 'submitted' && !STATIC_MODE ? (
           <div className="stage-row">
             <label className="field">
               <span className="field-label">Hiring stage</span>
@@ -467,9 +486,11 @@ export default function Ledger({ dashboard, tick, selectedAppId, onSelect, openJ
             </option>
           ))}
         </select>
-        <a className="btn btn-outline btn-sm toolbar-export" href="/api/export.csv" download>
-          <Download size={14} /> Export CSV
-        </a>
+        {!STATIC_MODE ? (
+          <a className="btn btn-outline btn-sm toolbar-export" href="/api/export.csv" download>
+            <Download size={14} /> Export CSV
+          </a>
+        ) : null}
       </div>
 
       <div className="split">
@@ -521,24 +542,28 @@ export default function Ledger({ dashboard, tick, selectedAppId, onSelect, openJ
                           <Badge tone={appStatusTone(a.status)}>{applicationStatusLabel(a)}</Badge>
                         </td>
                         <td onClick={(e) => e.stopPropagation()}>
-                          <select
-                            className="select select-sm"
-                            value={a.stage}
-                            aria-label={`Stage for ${a.job?.title ?? 'application'}`}
-                            onChange={(e) =>
-                              void act(
-                                `stage-${a.id}`,
-                                () => api.setStage(a.id, e.target.value as ApplicationStage),
-                                'Stage updated.',
-                              )
-                            }
-                          >
-                            {STAGES.map((s) => (
-                              <option key={s} value={s}>
-                                {STAGE_LABELS[s] ?? s}
-                              </option>
-                            ))}
-                          </select>
+                          {STATIC_MODE ? (
+                            <span>{STAGE_LABELS[a.stage] ?? a.stage}</span>
+                          ) : (
+                            <select
+                              className="select select-sm"
+                              value={a.stage}
+                              aria-label={`Stage for ${a.job?.title ?? 'application'}`}
+                              onChange={(e) =>
+                                void act(
+                                  `stage-${a.id}`,
+                                  () => api.setStage(a.id, e.target.value as ApplicationStage),
+                                  'Stage updated.',
+                                )
+                              }
+                            >
+                              {STAGES.map((s) => (
+                                <option key={s} value={s}>
+                                  {STAGE_LABELS[s] ?? s}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                         </td>
                         <td className="nowrap">{a.submittedAt ? formatDate(a.submittedAt) : '—'}</td>
                         <td onClick={(e) => e.stopPropagation()}>

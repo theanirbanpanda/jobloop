@@ -2748,3 +2748,27 @@ body {
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+
+/* Read-only hosted showcase banner */
+.showcase-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: 13px;
+  box-shadow: var(--shadow);
+}
+.showcase-bar strong {
+  color: var(--ink);
+}
+.showcase-bar a {
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+}

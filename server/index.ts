@@ -31,6 +31,7 @@ import {
   updateAnswer,
 } from './db.js';
 import { testAiConnection } from './ai.js';
+import { buildDashboard, publicSettings } from './dashboard.js';
 import {
   PipelineBusyError,
   UserError,
@@ -82,22 +83,6 @@ const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
 
 /* --------------------------------- helpers --------------------------------- */
-
-function publicSettings(settings: Settings): PublicSettings {
-  const aiKeyConfigured = Boolean(settings.ai.apiKey || process.env.LLM_API_KEY);
-  return {
-    ...settings,
-    ai: { ...settings.ai, apiKey: aiKeyConfigured ? MASK : '' },
-    sources: {
-      ...settings.sources,
-      adzuna: {
-        ...settings.sources.adzuna,
-        appKey: settings.sources.adzuna.appKey ? MASK : '',
-      },
-    },
-    aiKeyConfigured,
-  };
-}
 
 function cleanList(value: unknown, max = 25): string[] {
   const items = Array.isArray(value) ? value : typeof value === 'string' ? splitList(value) : [];
@@ -234,60 +219,6 @@ function validateSettings(s: Settings): string | null {
   return null;
 }
 
-function count(sql: string, ...params: (string | number | null)[]): number {
-  const row = db.prepare(sql).get(...params) as { n: number } | undefined;
-  return row?.n ?? 0;
-}
-
-function buildDashboard(): DashboardData {
-  const settings = getSettings();
-  const tz = settings.automation.timezone || 'UTC';
-  const applied = count(`SELECT COUNT(*) AS n FROM applications WHERE status = 'submitted'`);
-  const interviews = count(`SELECT COUNT(*) AS n FROM applications WHERE stage IN ('interview','offer')`);
-  const offers = count(`SELECT COUNT(*) AS n FROM applications WHERE stage = 'offer'`);
-  const responses = count(`SELECT COUNT(*) AS n FROM applications WHERE stage IN ('screening','interview','offer')`);
-  const appliedToday = countSubmittedToday(settings);
-  const recent = listApplications({ limit: 6 });
-  const shortlisted = count(
-    `SELECT COUNT(*) AS n FROM jobs WHERE status = 'new' AND score >= ? AND recommendation != 'skip' AND excluded_reason IS NULL`,
-    settings.preferences.minScore,
-  );
-  const discovered = count(`SELECT COUNT(*) AS n FROM jobs WHERE status != 'skipped' AND excluded_reason IS NULL`);
-  const weekStart = startOfWeekIso();
-  const appliedThisWeek = count(
-    `SELECT COUNT(*) AS n FROM applications WHERE status = 'submitted' AND submitted_at >= ?`,
-    weekStart,
-  );
-  const queueCount = count(`SELECT COUNT(*) AS n FROM applications WHERE status IN ('queued','in_progress')`);
-
-  return {
-    settings: publicSettings(settings),
-    stats: {
-      discovered,
-      shortlisted,
-      applied,
-      interviews,
-      offers,
-      needsReview: count(`SELECT COUNT(*) AS n FROM applications WHERE status IN ('needs_review','manual_required')`),
-      failed: count(`SELECT COUNT(*) AS n FROM applications WHERE status = 'failed'`),
-      appliedThisWeek,
-      appliedToday,
-      responseRate: applied > 0 ? Math.round((responses / applied) * 100) : 0,
-      remainingToday: Math.max(0, settings.preferences.dailyLimit - appliedToday),
-    },
-    currentRun: getActiveRun(),
-    lastRun: getLastFinishedRun(),
-    nextRunAt: getNextRunAt(),
-    activeResume: getActiveResume(),
-    topMatches: listJobs({ status: 'new', minScore: settings.preferences.minScore, sort: 'score', limit: 6 }).jobs,
-    recentApplications: recent,
-    recentLogs: listRunLogs(null, 40),
-    queueCount,
-  };
-  void tz;
-  void recent;
-}
-
 function runSummaryPayload(run: RunRecord) {
   return { run, logs: listRunLogs(run.id, 300) };
 }
@@ -310,7 +241,7 @@ api.get('/health', (_req, res) => {
 });
 
 api.get('/dashboard', (_req, res) => {
-  res.json(buildDashboard());
+  res.json(buildDashboard(getNextRunAt()));
 });
 
 /* --------------------------------- settings -------------------------------- */

@@ -1,0 +1,107 @@
+name: JobLoop agent
+
+# Daily agent run on GitHub, then publish the read-only snapshot to GitHub Pages.
+# Free for public repositories. No Mac, no server, no paid service.
+on:
+  schedule:
+    # 09:00 IST (03:30 UTC). The 11:00 IST slot is a backup and exits early when the first run finished.
+    - cron: '30 3 * * *'
+    - cron: '30 5 * * *'
+  workflow_dispatch:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  issues: write
+
+concurrency:
+  group: jobloop-agent
+  cancel-in-progress: false
+
+jobs:
+  run:
+    # Issue events only start a run when the issue has the "run-agent" label (the site's Run button adds it).
+    if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'run-agent')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Restore agent state
+        run: |
+          if git ls-remote --exit-code --heads origin state >/dev/null 2>&1; then
+            git fetch --depth=1 origin state
+            git archive FETCH_HEAD data | tar -x -C .
+          fi
+          mkdir -p data
+
+      - name: Set up the showcase profile
+        run: npx tsx scripts/cloud-bootstrap.ts
+
+      - name: Run the agent
+        id: agent
+        continue-on-error: true
+        run: npx tsx scripts/run-agent.ts ${{ github.event_name == 'schedule' && '--scheduled' || '--manual' }}
+
+      - name: Build the site
+        env:
+          VITE_STATIC: '1'
+          VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_GITHUB_REPO: ${{ github.repository }}
+        run: npm run build
+
+      - name: Export the snapshot
+        run: npx tsx scripts/export-static.ts
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+      - name: Save agent state
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/save-state.sh
+
+      - name: Close the trigger issue
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue comment "${{ github.event.issue.number }}" --body "JobLoop search finished. Results: ${{ steps.deployment.outputs.page_url }}"
+          gh issue close "${{ github.event.issue.number }}"
+
+      - name: Keep the daily schedule active
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: bash scripts/keep-schedule.sh
+
+      - name: Report agent result
+        if: steps.agent.outcome == 'failure'
+        run: |
+          echo "The agent run failed. Read the log of the 'Run the agent' step."
+          exit 1

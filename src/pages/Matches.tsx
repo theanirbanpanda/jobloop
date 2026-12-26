@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import type { ApplicationRecord, JobRecord } from '../../shared/types';
 import { ATS_LABELS, SOURCE_LABELS, formatDate, relativeTime, salaryText } from '../../shared/format';
-import { api, errText, type JobQueryParams } from '../api';
+import { STATIC_MODE, api, errText, type JobQueryParams } from '../api';
 import { JobCheckChips, JobCheckList } from '../jobChecks';
 import {
   Badge,
@@ -147,6 +147,23 @@ export default function Matches({ tick, selectedJobId, onSelect, openApp, onChan
         Open job page <ExternalLink size={13} />
       </a>
     );
+
+    if (STATIC_MODE) {
+      return (
+        <div className="action-box box-neutral">
+          <div className="action-title">Read-only showcase</div>
+          <div className="action-text">
+            JobLoop matched this role on the hosted demo. Open the job page to apply.
+            {app ? ' JobLoop has also prepared an application entry for it on the Applications page.' : ''}
+          </div>
+          <div className="action-row">
+            <a className="btn btn-primary btn-sm" href={openLink} target="_blank" rel="noreferrer">
+              Open job page <ArrowUpRight size={14} />
+            </a>
+          </div>
+        </div>
+      );
+    }
 
     if (app && app.status === 'submitted') {
       return (

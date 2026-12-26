@@ -15,7 +15,10 @@
     "browser:install": "playwright install chromium",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "service:install": "bash scripts/install-service.sh",
-    "service:uninstall": "bash scripts/uninstall-service.sh"
+    "service:uninstall": "bash scripts/uninstall-service.sh",
+    "run:agent": "tsx scripts/run-agent.ts",
+    "export:static": "tsx scripts/export-static.ts",
+    "cloud:bootstrap": "tsx scripts/cloud-bootstrap.ts"
   },
   "dependencies": {
     "express": "^5.1.0",
