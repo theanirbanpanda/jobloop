@@ -19,23 +19,26 @@ import Overview from './pages/Overview';
 import Matches from './pages/Matches';
 import Ledger from './pages/Ledger';
 import Settings from './pages/Settings';
+import Preferences from './pages/Preferences';
 
-export type PageId = 'overview' | 'matches' | 'ledger' | 'settings';
+export type PageId = 'overview' | 'matches' | 'ledger' | 'preferences' | 'settings';
 
 const ALL_NAV: { id: PageId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'matches', label: 'Matches', icon: Sparkles },
   { id: 'ledger', label: 'Applications', icon: ClipboardList },
+  { id: 'preferences', label: 'Preferences', icon: SettingsIcon },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
 
-// The hosted showcase is read-only. Settings stay on the local app only.
-const NAV = STATIC_MODE ? ALL_NAV.filter((n) => n.id !== 'settings') : ALL_NAV;
+// Hosted mode: Preferences edits search preferences and resume through GitHub issues. Settings stay local.
+const NAV = STATIC_MODE ? ALL_NAV.filter((n) => n.id !== 'settings') : ALL_NAV.filter((n) => n.id !== 'preferences');
 
 const PAGE_TITLES: Record<PageId, string> = {
   overview: 'Overview',
   matches: 'Matches',
   ledger: 'Applications',
+  preferences: 'Preferences',
   settings: 'Settings',
 };
 
@@ -186,7 +189,7 @@ export default function App() {
     );
   }
 
-  if (!dashboard.settings.onboardingComplete) {
+  if (!dashboard.settings.onboardingComplete && !STATIC_MODE) {
     return (
       <Onboarding
         settings={dashboard.settings}
@@ -251,7 +254,7 @@ export default function App() {
               <strong>{dashboard.paused ? 'Automatic runs are paused.' : 'Live showcase.'}</strong>{' '}
               {dashboard.paused
                 ? 'Scheduled searches are off. You can still search by hand.'
-                : 'JobLoop runs on GitHub twice a week: Monday and Thursday at 09:00 IST. This page is read-only and shows the latest run.'}
+                : 'JobLoop runs on GitHub every day at 09:00 IST. If a run fails, it tries again at 11:00 and 13:00 IST. Edit search preferences and resume on the Preferences page.'}
             </span>
             {showcase.canControl ? (
               <button
@@ -318,6 +321,9 @@ export default function App() {
             onChanged={refresh}
             toast={showToast}
           />
+        ) : null}
+        {page === 'preferences' && STATIC_MODE ? (
+          <Preferences settings={dashboard.settings} toast={showToast} refresh={refresh} />
         ) : null}
         {page === 'settings' ? (
           <Settings

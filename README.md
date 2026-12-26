@@ -1,6 +1,6 @@
 # JobLoop
 
-JobLoop is a job-search agent for India. It runs on your computer, or twice a week on GitHub Actions with a hosted showcase. It fetches live roles located in India (plus remote roles open worldwide), scores them against your resume and preferences, prepares application drafts, and keeps a record you can review.
+JobLoop is a job-search agent for India. It runs on your computer, or every day on GitHub Actions with a hosted site. It fetches live roles located in India (plus remote roles open worldwide), scores them against your resume and preferences, prepares application drafts, and keeps a record you can review.
 
 - **You stay in control:** JobLoop never sends an application by itself. Each run prepares drafts for forms it supports (Greenhouse, Lever, Ashby). You check each draft and approve it, or apply on the job page yourself. Automatic submission is removed.
 - **Manual roles:** jobs on other company sites are listed with an "Open job page" button. After you apply there, press **Mark applied** to track it in your applications.
@@ -41,21 +41,34 @@ npm run service:uninstall   # removes it; your data stays
 
 Logs from the background service are in `logs/jobloop.out.log` and `logs/jobloop.err.log`.
 
-## Hosted showcase (free, runs without your computer)
+## Hosted site (free, runs without your computer)
 
-JobLoop runs by itself on GitHub Actions and publishes a read-only site on GitHub Pages:
+JobLoop runs by itself on GitHub Actions and publishes a site on GitHub Pages:
 https://theanirbanpanda.github.io/jobloop/
 
-- **Schedule:** the `JobLoop agent` workflow runs twice a week: Monday and Thursday at 09:00 IST, with an 11:00 IST backup slot. The backup exits at once when the earlier run finished. GitHub can delay a scheduled run by a few minutes and can drop one under load, so the search button is the fallback.
+- **Schedule:** the `JobLoop agent` workflow runs every day at 09:00 IST. If that run fails or is not complete, it tries again at 11:00 IST and 13:00 IST. A later slot does nothing when today's scheduled run is already complete. GitHub can delay a scheduled run by a few minutes and can drop one under load, so the search button is the fallback.
 - **How it runs:** a fresh Ubuntu runner with Node runs `scripts/run-agent.ts`. The workflow restores the ledger from the `state` branch before the run, saves it back after the run, builds the static UI and deploys it to GitHub Pages.
 - **Manual search:** press **Search jobs now** on the site at any time. It opens a prefilled GitHub issue with the `run-agent` label. Submit the issue and the workflow starts; the issue closes when the run ends, and the site shows the new results in about 5 minutes. You can also use **Actions → JobLoop agent → Run workflow**.
 - **Pause switch:** press **Pause automatic runs** in the site banner. It opens an issue with the `pause-agent` label; submit it and scheduled runs stop. Press **Resume automatic runs** to start them again. The search button still works while paused. The workflow stores this switch in issues with the labels `pause-agent`, `resume-agent` and `agent-paused`.
-- **Read-only:** the hosted site shows matches, prepared applications, runs and logs. Approving, applying, skipping and settings stay in the local app.
-- **Showcase profile:** `config/showcase.json` holds the profile and resume that the hosted agent uses. Contact details are blank on purpose. Do not put a real phone number, email address or private resume there: the repository and the Pages site are public.
+- **Preferences page:** the **Preferences** item in the sidebar shows every value the agent searches with: target roles, cities, work arrangement, minimum score, per-run draft limit, job age limit, exclusions, sources, experience and resume skills. Change any value there and press **Save preferences**. It opens a GitHub issue with the `update-preferences` label; submit it and the workflow saves the values and updates the site in about 2 minutes. The same page has an **Upload resume** button: it opens a GitHub issue with the `upload-resume` label; drag a PDF, DOCX or TXT file into the issue box and submit. JobLoop extracts the text, updates the active resume and uses it for scoring and cover letters.
+- **Read-only elsewhere:** matches, prepared applications, runs and logs are shown as a snapshot. Approving, applying and skipping stay in the local app.
+- **Showcase profile:** `config/showcase.json` holds the starting profile and resume that the hosted agent uses. Contact details are blank on purpose. Do not put a real phone number, email address or private resume there: the repository and the Pages site are public.
 - **No automatic submission:** the agent never sends applications, local or hosted. It prepares drafts for your review.
 - **Cost:** free. GitHub Actions is free and unlimited for public repositories on standard runners, and GitHub Pages is free for public repositories.
 
-Hosted-build files: `.github/workflows/agent.yml`, `config/showcase.json`, `scripts/run-agent.ts`, `scripts/control.sh`, `scripts/cloud-bootstrap.ts`, `scripts/export-static.ts`, `scripts/save-state.sh`, `scripts/keep-schedule.sh`.
+Hosted-build files: `.github/workflows/agent.yml`, `config/showcase.json`, `scripts/run-agent.ts`, `scripts/apply-issue.ts`, `scripts/control.sh`, `scripts/cloud-bootstrap.ts`, `scripts/export-static.ts`, `scripts/save-state.sh`, `scripts/keep-schedule.sh`.
+
+### Use your own copy
+
+1. Fork this repository (or create a public repository from it). Keep it public: GitHub Pages and unlimited Actions minutes on the free plan need a public repository.
+2. Edit `config/showcase.json` with your name, city, target roles, experience and resume text. Contact details stay blank on the page on purpose; the repository is public. You can change preferences and upload a new resume later from the **Preferences** page.
+3. In **Settings → Pages**, set the source to **GitHub Actions**. In **Settings → Actions → General**, allow the workflow to read and write repository permissions.
+4. Run **Actions → JobLoop agent → Run workflow** once. This creates the `state` branch and the issue labels, runs the first search and publishes the site at `https://<your-user>.github.io/<your-repo>/`.
+5. From then on it runs every day at 09:00 IST. Use the site buttons to search by hand, pause, edit preferences or upload a resume.
+
+### Labels used by the site buttons
+
+`run-agent`, `pause-agent`, `resume-agent`, `agent-paused`, `update-preferences`, `upload-resume`. The workflow creates any that are missing.
 
 To try the hosted build locally:
 

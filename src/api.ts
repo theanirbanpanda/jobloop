@@ -59,6 +59,17 @@ export const showcase = {
     'resume-agent',
     'Click "Create new issue" below to turn the automatic searches back on.',
   ),
+  preferencesUrl: (payload: unknown): string =>
+    issueUrl(
+      'Update JobLoop preferences',
+      'update-preferences',
+      `Save these JobLoop preferences.\n\n<!-- jobloop:preferences -->\n\`\`\`json\n${JSON.stringify(payload)}\n\`\`\`\n\nClick "Create new issue" below. JobLoop applies the change and updates the site in about 2 minutes.`,
+    ),
+  resumeUploadUrl: issueUrl(
+    'Upload JobLoop resume',
+    'upload-resume',
+    'Drag your resume file (PDF, DOCX or TXT) into this box, then click "Create new issue".\nDo not remove the marker below.\n\n<!-- jobloop:resume -->\n',
+  ),
 };
 
 async function request<T>(path: string, opts: { method?: string; body?: unknown; form?: FormData } = {}): Promise<T> {

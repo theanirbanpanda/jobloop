@@ -72,8 +72,8 @@ export function exportStaticSnapshot(outDir: string): StaticExportResult {
   const settings = getSettings();
   const tz = isValidTimezone(settings.automation.timezone) ? settings.automation.timezone : 'UTC';
   const time = validTime(settings.automation.scheduleTime) ? settings.automation.scheduleTime : '09:00';
-  // The hosted workflow runs on Monday and Thursday (0 = Sunday, so 1 = Monday and 4 = Thursday).
-  const dashboard = buildDashboard(nextScheduledTime(time, tz, new Date(), [1, 4]));
+  // The hosted workflow runs every day at the configured time.
+  const dashboard = buildDashboard(nextScheduledTime(time, tz, new Date()));
   const pausedFlag = process.env.JOBLOOP_PAUSED || '';
   dashboard.paused = pausedFlag === '1' || pausedFlag === 'true';
   if (dashboard.activeResume) dashboard.activeResume = { ...dashboard.activeResume, text: '' };
@@ -96,7 +96,7 @@ export function exportStaticSnapshot(outDir: string): StaticExportResult {
   for (const run of runs) byRun[String(run.id)] = listRunLogs(run.id, 500);
   writeJson(dataOut, 'run-logs.json', { byRun });
 
-  writeJson(dataOut, 'resumes.json', { resumes: listResumes().map((r) => ({ ...r, text: '' })) });
+  writeJson(dataOut, 'resumes.json', { resumes: listResumes() });
   writeJson(dataOut, 'answers.json', { answers: listAnswers() });
 
   const shotOut = path.join(dataOut, 'screenshots');

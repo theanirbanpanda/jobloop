@@ -23,6 +23,7 @@ open_paused() {
 if [ "$EVENT" = "issues" ] && [ -n "$ISSUE" ]; then
   if has_label "pause-agent"; then
     out run false
+    out apply false
     out paused true
     if has_label "agent-paused"; then
       exit 0
@@ -39,8 +40,17 @@ if [ "$EVENT" = "issues" ] && [ -n "$ISSUE" ]; then
     done
     gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY" >/dev/null
     out run false
+    out apply false
     out paused false
     echo "Automatic searches are back on."
+    exit 0
+  fi
+
+  if has_label "update-preferences" || has_label "upload-resume"; then
+    out run false
+    out apply true
+    if [ "$(open_paused)" -gt 0 ]; then out paused true; else out paused false; fi
+    echo "A preferences or resume update was requested from the site."
     exit 0
   fi
 

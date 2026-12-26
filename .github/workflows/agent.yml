@@ -1,12 +1,14 @@
 name: JobLoop agent
 
-# Twice-weekly agent run on GitHub, then publish the read-only snapshot to GitHub Pages.
+# Daily agent run on GitHub, then publish the snapshot to GitHub Pages.
 # Free for public repositories. No Mac, no server, no paid service.
 on:
   schedule:
-    # Monday and Thursday, 09:00 IST (03:30 UTC). The 11:00 IST slot is a backup and exits early when the first run finished.
-    - cron: '30 3 * * 1,4'
-    - cron: '30 5 * * 1,4'
+    # Every day at 09:00 IST (03:30 UTC). The 11:00 and 13:00 IST slots are retries:
+    # they do nothing when today's scheduled run already completed.
+    - cron: '30 3 * * *'
+    - cron: '30 5 * * *'
+    - cron: '30 7 * * *'
   workflow_dispatch:
   issues:
     # One event per issue. The site buttons always open a new issue with the label already set.
@@ -29,7 +31,9 @@ jobs:
       github.event_name != 'issues' ||
       contains(github.event.issue.labels.*.name, 'run-agent') ||
       contains(github.event.issue.labels.*.name, 'pause-agent') ||
-      contains(github.event.issue.labels.*.name, 'resume-agent')
+      contains(github.event.issue.labels.*.name, 'resume-agent') ||
+      contains(github.event.issue.labels.*.name, 'update-preferences') ||
+      contains(github.event.issue.labels.*.name, 'upload-resume')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -56,6 +60,14 @@ jobs:
           fi
           mkdir -p data
 
+      - name: Ensure issue labels exist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for name in run-agent pause-agent resume-agent agent-paused update-preferences upload-resume; do
+            gh label create "$name" --repo "$GITHUB_REPOSITORY" --color 0E8A16 --description "JobLoop site control" >/dev/null 2>&1 || true
+          done
+
       - name: Set up the showcase profile
         run: npx tsx scripts/cloud-bootstrap.ts
 
@@ -67,6 +79,15 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ' ') }}
         run: bash scripts/control.sh
+
+      - name: Apply the site request
+        if: steps.control.outputs.apply == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_LABEL: ${{ contains(github.event.issue.labels.*.name, 'upload-resume') && 'upload-resume' || 'update-preferences' }}
+        run: npx tsx scripts/apply-issue.ts
 
       - name: Run the agent
         id: agent
@@ -99,7 +120,7 @@ jobs:
         uses: actions/deploy-pages@v5
 
       - name: Save agent state
-        if: steps.control.outputs.run == 'true'
+        if: steps.control.outputs.run == 'true' || steps.control.outputs.apply == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/save-state.sh

@@ -22,7 +22,7 @@ if (!manual) {
     .some(
       (r) =>
         r.trigger === 'scheduled' &&
-        (r.status === 'completed' || r.status === 'partial') &&
+        r.status === 'completed' &&
         localDate(r.startedAt, tz) === today,
     );
   if (done) {
