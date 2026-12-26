@@ -162,7 +162,8 @@ function normalizeIncoming(body: unknown, current: Settings): Settings {
   if ('excludeKeywords' in pr) preferences.excludeKeywords = cleanList(pr.excludeKeywords, 50);
 
   const automation = { ...cur.automation };
-  if ('applyMode' in au && (au.applyMode === 'review' || au.applyMode === 'auto')) automation.applyMode = au.applyMode;
+  // Automatic submission is removed. Applications are always prepared for manual review.
+  automation.applyMode = 'review';
   if ('scheduleEnabled' in au) automation.scheduleEnabled = cleanBool(au.scheduleEnabled, cur.automation.scheduleEnabled);
   if ('scheduleTime' in au) automation.scheduleTime = cleanString(au.scheduleTime, 5);
   if ('timezone' in au) automation.timezone = cleanString(au.timezone, 80);
@@ -212,9 +213,6 @@ function validateSettings(s: Settings): string | null {
     if (!s.profile.location) return 'Add your city and country.';
     if (!s.preferences.titles.length) return 'Add at least one target role.';
     if (!getActiveResume()) return 'Upload your resume before finishing setup.';
-  }
-  if (s.automation.applyMode === 'auto' && !s.profile.consentToTerms) {
-    return 'Auto-submit needs the consent checkbox. Turn it on, or switch to review mode.';
   }
   return null;
 }

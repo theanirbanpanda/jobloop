@@ -5,6 +5,7 @@ import {
   ClipboardList,
   LayoutDashboard,
   Play,
+  Search,
   Settings as SettingsIcon,
   Sparkles,
   X,
@@ -151,6 +152,15 @@ export default function App() {
     }
   }, [refresh, runStarting, showToast]);
 
+  const openControlIssue = useCallback(
+    (url: string, action: string) => {
+      if (!url) return;
+      window.open(url, '_blank', 'noopener');
+      showToast(`GitHub opened in a new tab. Click "Create new issue" to ${action} automatic runs.`, 'info');
+    },
+    [showToast],
+  );
+
   if (!dashboard) {
     if (loadError) {
       return (
@@ -228,8 +238,8 @@ export default function App() {
               : 'Schedule is off'}
           </div>
           <div className="foot-mode">
-            <span className={`dot${dashboard.settings.automation.applyMode === 'auto' ? ' dot-green' : ''}`} />
-            {dashboard.settings.automation.applyMode === 'auto' ? 'Auto-submit is on' : 'Review before applying'}
+            <span className="dot" />
+            Review before applying
           </div>
         </div>
       </aside>
@@ -238,9 +248,21 @@ export default function App() {
         {STATIC_MODE ? (
           <div className="showcase-bar">
             <span>
-              <strong>Live showcase.</strong> JobLoop runs on GitHub every day at 09:00 IST. This page is read-only and
-              shows the latest run.
+              <strong>{dashboard.paused ? 'Automatic runs are paused.' : 'Live showcase.'}</strong>{' '}
+              {dashboard.paused
+                ? 'Scheduled searches are off. You can still search by hand.'
+                : 'JobLoop runs on GitHub twice a week: Monday and Thursday at 09:00 IST. This page is read-only and shows the latest run.'}
             </span>
+            {showcase.canControl ? (
+              <button
+                className="link-btn"
+                onClick={() =>
+                  openControlIssue(dashboard.paused ? showcase.resumeUrl : showcase.pauseUrl, dashboard.paused ? 'resume' : 'pause')
+                }
+              >
+                {dashboard.paused ? 'Resume automatic runs' : 'Pause automatic runs'}
+              </button>
+            ) : null}
             {showcase.repoUrl ? (
               <a href={showcase.repoUrl} target="_blank" rel="noreferrer">
                 Source on GitHub
@@ -260,8 +282,8 @@ export default function App() {
               </span>
             ) : null}
             <button className="btn btn-primary" onClick={() => void startRun()} disabled={running || runStarting}>
-              {running || runStarting ? <Spinner size={15} /> : <Play size={15} />}
-              {running ? 'Running…' : STATIC_MODE ? 'Run agent now' : 'Run agent'}
+              {running || runStarting ? <Spinner size={15} /> : STATIC_MODE ? <Search size={15} /> : <Play size={15} />}
+              {running ? 'Running…' : STATIC_MODE ? 'Search jobs now' : 'Run agent'}
             </button>
           </div>
         </header>

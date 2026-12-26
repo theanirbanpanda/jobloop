@@ -280,72 +280,39 @@ export async function runAgent(trigger: RunRecord['trigger'] = 'manual'): Promis
       `Scoring done: ${stored.length} relevant roles kept, ${shortlisted.length} meet your ${settings.preferences.minScore}+ bar, ${stats.skipped} filtered out, ${duplicates} duplicate${duplicates === 1 ? '' : 's'} already seen on another site.`,
     );
 
-    // Decide what needs an application record this run.
+    // Applications are never sent automatically. Each run prepares drafts for your review.
     const settingsNow = getSettings();
-    const autoRequested = settingsNow.automation.applyMode === 'auto';
-    const autoAllowed = autoRequested && settingsNow.profile.consentToTerms;
-    if (autoRequested && !settingsNow.profile.consentToTerms) {
-      addLog(rid, 'warn', 'Auto-submit needs the consent checkbox in Profile. Preparing applications for your review instead.');
-    }
     const minScore = settingsNow.preferences.minScore;
     const allNew = listJobs({ status: 'new', minScore, sort: 'score', limit: 120 }).jobs.filter(
       (j) => !j.excludedReason && j.recommendation !== 'skip' && supportedAts(j.ats) && !getApplicationByJob(j.id),
     );
-    const submittedToday = countSubmittedToday(settingsNow);
-    const remainingToday = autoAllowed
-      ? Math.max(0, Math.min(settingsNow.preferences.dailyLimit - submittedToday, settingsNow.preferences.maxPerRun))
-      : settingsNow.preferences.maxPerRun;
-    const selected = allNew.slice(0, Math.max(0, remainingToday));
-
-    if (autoAllowed && submittedToday >= settingsNow.preferences.dailyLimit) {
-      addLog(rid, 'info', `Daily limit reached (${settingsNow.preferences.dailyLimit}). No new applications queued today.`);
-    }
+    const selected = allNew.slice(0, Math.max(0, settingsNow.preferences.maxPerRun));
     const manualOnly = allNew.filter((j) => !supportedAts(j.ats)).length;
 
     for (const job of selected) {
       const letter = await generateCoverLetter(settingsNow, job, resume.text);
-      if (autoAllowed) {
-        setJobStatus(job.id, 'queued', { coverLetter: letter.text });
-        const app = createApplication({
-          jobId: job.id,
-          status: 'queued',
-          stage: 'pending',
-          mode: 'auto',
-          resumeId: resume.id,
-          coverLetter: letter.text,
-          runId: rid,
-        });
-        stats.queued++;
-        addLog(rid, 'info', `Queued: ${job.title} at ${job.company} (${job.score}% match, ${ATS_LABELS[job.ats] ?? job.ats}).`);
-        void app;
-      } else {
-        const app = createApplication({
-          jobId: job.id,
-          status: 'needs_review',
-          stage: 'pending',
-          holdReason: 'approval',
-          mode: 'auto',
-          resumeId: resume.id,
-          coverLetter: letter.text,
-          runId: rid,
-        });
-        setJobStatus(job.id, 'needs_review', { coverLetter: letter.text });
-        stats.needsReview++;
-        addLog(rid, 'info', `Ready for review: ${job.title} at ${job.company} (${job.score}% match).`);
-        void app;
-      }
+      const app = createApplication({
+        jobId: job.id,
+        status: 'needs_review',
+        stage: 'pending',
+        holdReason: 'approval',
+        mode: 'auto',
+        resumeId: resume.id,
+        coverLetter: letter.text,
+        runId: rid,
+      });
+      setJobStatus(job.id, 'needs_review', { coverLetter: letter.text });
+      stats.needsReview++;
+      addLog(rid, 'info', `Ready for review: ${job.title} at ${job.company} (${job.score}% match).`);
+      void app;
     }
     if (!selected.length) {
-      addLog(rid, 'info', 'No new applications were queued in this run.');
+      addLog(rid, 'info', 'No new application drafts were prepared in this run.');
     }
     if (manualOnly > 0) {
       addLog(rid, 'info', `${manualOnly} relevant role${manualOnly === 1 ? '' : 's'} need you to apply on the job site. Open them from Matches and mark them applied after you submit.`);
     }
-
-    // Process queued applications (new ones and anything left from earlier runs/approvals).
-    if (selected.some(() => autoAllowed) || listApplications({ status: 'queued', limit: 1 }).length) {
-      await processQueuedApplications(rid, true);
-    }
+    // Nothing is submitted during a run. You approve or apply by hand from the Applications page.
 
     const runApps = currentRunAppStats(rid);
     stats.applied = runApps.applied;

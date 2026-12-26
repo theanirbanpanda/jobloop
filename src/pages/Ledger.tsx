@@ -378,7 +378,7 @@ export default function Ledger({ dashboard, tick, selectedAppId, onSelect, openJ
             <div className="chips detail-badges">
               <Badge tone={appStatusTone(a.status)}>{applicationStatusLabel(a)}</Badge>
               {a.status === 'submitted' ? <Badge tone="ink">{STAGE_LABELS[a.stage] ?? a.stage}</Badge> : null}
-              <Badge tone="neutral">{a.mode === 'approved' ? 'Approved by you' : 'Agent queued'}</Badge>
+              <Badge tone="neutral">{a.mode === 'approved' ? 'Approved by you' : 'Prepared for review'}</Badge>
             </div>
           </div>
         </div>

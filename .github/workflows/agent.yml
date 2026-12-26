@@ -1,12 +1,12 @@
 name: JobLoop agent
 
-# Daily agent run on GitHub, then publish the read-only snapshot to GitHub Pages.
+# Twice-weekly agent run on GitHub, then publish the read-only snapshot to GitHub Pages.
 # Free for public repositories. No Mac, no server, no paid service.
 on:
   schedule:
-    # 09:00 IST (03:30 UTC). The 11:00 IST slot is a backup and exits early when the first run finished.
-    - cron: '30 3 * * *'
-    - cron: '30 5 * * *'
+    # Monday and Thursday, 09:00 IST (03:30 UTC). The 11:00 IST slot is a backup and exits early when the first run finished.
+    - cron: '30 3 * * 1,4'
+    - cron: '30 5 * * 1,4'
   workflow_dispatch:
   issues:
     types: [opened, labeled]
@@ -23,8 +23,12 @@ concurrency:
 
 jobs:
   run:
-    # Issue events only start a run when the issue has the "run-agent" label (the site's Run button adds it).
-    if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'run-agent')
+    # Issue events only start this job for the labels used by the site buttons.
+    if: >-
+      github.event_name != 'issues' ||
+      contains(github.event.issue.labels.*.name, 'run-agent') ||
+      contains(github.event.issue.labels.*.name, 'pause-agent') ||
+      contains(github.event.issue.labels.*.name, 'resume-agent')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -54,8 +58,18 @@ jobs:
       - name: Set up the showcase profile
         run: npx tsx scripts/cloud-bootstrap.ts
 
+      - name: Check the pause switch
+        id: control
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ' ') }}
+        run: bash scripts/control.sh
+
       - name: Run the agent
         id: agent
+        if: steps.control.outputs.run == 'true'
         continue-on-error: true
         run: npx tsx scripts/run-agent.ts ${{ github.event_name == 'schedule' && '--scheduled' || '--manual' }}
 
@@ -67,6 +81,8 @@ jobs:
         run: npm run build
 
       - name: Export the snapshot
+        env:
+          JOBLOOP_PAUSED: ${{ steps.control.outputs.paused }}
         run: npx tsx scripts/export-static.ts
 
       - name: Configure GitHub Pages
@@ -82,19 +98,20 @@ jobs:
         uses: actions/deploy-pages@v5
 
       - name: Save agent state
+        if: steps.control.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/save-state.sh
 
       - name: Close the trigger issue
-        if: github.event_name == 'issues'
+        if: github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'run-agent')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh issue comment "${{ github.event.issue.number }}" --body "JobLoop search finished. Results: ${{ steps.deployment.outputs.page_url }}"
-          gh issue close "${{ github.event.issue.number }}"
+          gh issue close "${{ github.event.issue.number }}" --repo "$GITHUB_REPOSITORY"
 
-      - name: Keep the daily schedule active
+      - name: Keep the schedule active
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}

@@ -17,6 +17,8 @@ export function publicSettings(settings: Settings): PublicSettings {
   const aiKeyConfigured = Boolean(settings.ai.apiKey || process.env.LLM_API_KEY);
   return {
     ...settings,
+    // Automatic submission is removed. Report review mode even for old saved settings.
+    automation: { ...settings.automation, applyMode: 'review' },
     ai: { ...settings.ai, apiKey: aiKeyConfigured ? MASK : '' },
     sources: {
       ...settings.sources,

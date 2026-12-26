@@ -27,7 +27,6 @@ interface Props {
 export default function Overview({ dashboard, openJob, openApp, go, onRun, runBusy }: Props) {
   const { stats, currentRun, lastRun, nextRunAt, settings, topMatches, recentApplications } = dashboard;
   const firstName = settings.profile.firstName.trim();
-  const mode = settings.automation.applyMode;
   const runForCard = currentRun ?? lastRun;
 
   const brief = currentRun
@@ -53,7 +52,7 @@ export default function Overview({ dashboard, openJob, openApp, go, onRun, runBu
     {
       label: 'Left today',
       value: stats.remainingToday,
-      sub: mode === 'auto' ? `auto-submit limit ${settings.preferences.dailyLimit}/day` : 'you approve each application',
+      sub: 'you approve each application',
     },
   ];
 

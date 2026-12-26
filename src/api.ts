@@ -34,17 +34,31 @@ export const STATIC_MODE = import.meta.env.VITE_STATIC === '1';
 const BASE_URL = import.meta.env.BASE_URL || '/';
 const DATA_BASE = `${BASE_URL.replace(/\/?$/, '/')}data/`;
 const GITHUB_REPO = (import.meta.env.VITE_GITHUB_REPO as string | undefined) || '';
-const RUN_TITLE = 'Run JobLoop search';
-const RUN_BODY =
-  'Click "Create new issue" below. JobLoop will search, score and update the site in about 5 minutes.';
+function issueUrl(title: string, labels: string, body: string): string {
+  if (!GITHUB_REPO) return '';
+  return `https://github.com/${GITHUB_REPO}/issues/new?title=${encodeURIComponent(title)}&labels=${encodeURIComponent(labels)}&body=${encodeURIComponent(body)}`;
+}
 
 export const showcase = {
   readOnly: STATIC_MODE,
   dataBase: DATA_BASE,
+  canControl: Boolean(GITHUB_REPO),
   repoUrl: GITHUB_REPO ? `https://github.com/${GITHUB_REPO}` : '',
-  runUrl: GITHUB_REPO
-    ? `https://github.com/${GITHUB_REPO}/issues/new?title=${encodeURIComponent(RUN_TITLE)}&labels=run-agent&body=${encodeURIComponent(RUN_BODY)}`
-    : '',
+  runUrl: issueUrl(
+    'Run JobLoop search',
+    'run-agent',
+    'Click "Create new issue" below. JobLoop will search, score and update the site in about 5 minutes.',
+  ),
+  pauseUrl: issueUrl(
+    'Pause JobLoop agent',
+    'pause-agent',
+    'Click "Create new issue" below to pause the automatic searches. The Search jobs now button still works.',
+  ),
+  resumeUrl: issueUrl(
+    'Resume JobLoop agent',
+    'resume-agent',
+    'Click "Create new issue" below to turn the automatic searches back on.',
+  ),
 };
 
 async function request<T>(path: string, opts: { method?: string; body?: unknown; form?: FormData } = {}): Promise<T> {

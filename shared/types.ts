@@ -254,6 +254,8 @@ export interface DashboardData {
   currentRun: RunRecord | null;
   lastRun: RunRecord | null;
   nextRunAt: string | null;
+  /** Hosted showcase only: true when scheduled runs are paused from the site. */
+  paused?: boolean;
   activeResume: ResumeRecord | null;
   topMatches: JobRecord[];
   recentApplications: ApplicationRecord[];

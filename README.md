@@ -1,9 +1,8 @@
 # JobLoop
 
-JobLoop is a daily job-search agent for India, built to run on your own computer. It fetches live roles located in India (plus remote roles open worldwide), scores them against your resume and preferences, prepares applications, submits them on Greenhouse, Lever and Ashby, and keeps a record you can review.
+JobLoop is a job-search agent for India. It runs on your computer, or twice a week on GitHub Actions with a hosted showcase. It fetches live roles located in India (plus remote roles open worldwide), scores them against your resume and preferences, prepares application drafts, and keeps a record you can review.
 
-- **Review first (default):** JobLoop prepares each application. Nothing is sent until you approve it.
-- **Apply automatically:** each daily run submits matching roles up to your daily limit. CAPTCHAs, unusual questions and failed submissions pause for your review. Nothing is sent twice.
+- **You stay in control:** JobLoop never sends an application by itself. Each run prepares drafts for forms it supports (Greenhouse, Lever, Ashby). You check each draft and approve it, or apply on the job page yourself. Automatic submission is removed.
 - **Manual roles:** jobs on other company sites are listed with an "Open job page" button. After you apply there, press **Mark applied** to track it in your applications.
 
 Everything stays on this computer: the database (`data/jobloop.db`), resumes (`data/resumes/`) and screenshots (`data/screenshots/`).
@@ -47,15 +46,16 @@ Logs from the background service are in `logs/jobloop.out.log` and `logs/jobloop
 JobLoop runs by itself on GitHub Actions and publishes a read-only site on GitHub Pages:
 https://theanirbanpanda.github.io/jobloop/
 
-- **Schedule:** the `JobLoop agent` workflow runs every day at 09:00 IST, with an 11:00 IST backup slot. The backup exits at once when the morning run finished. GitHub can delay a scheduled run by a few minutes and can drop one under load, so the manual button is the fallback.
+- **Schedule:** the `JobLoop agent` workflow runs twice a week: Monday and Thursday at 09:00 IST, with an 11:00 IST backup slot. The backup exits at once when the earlier run finished. GitHub can delay a scheduled run by a few minutes and can drop one under load, so the search button is the fallback.
 - **How it runs:** a fresh Ubuntu runner with Node runs `scripts/run-agent.ts`. The workflow restores the ledger from the `state` branch before the run, saves it back after the run, builds the static UI and deploys it to GitHub Pages.
-- **Manual fallback:** press **Run agent now** on the site, or open **Actions → JobLoop agent → Run workflow**. The site button opens a prefilled GitHub issue with the `run-agent` label; that starts the workflow and closes the issue when the run ends. The site refreshes by itself and shows the new results in about 5 minutes.
+- **Manual search:** press **Search jobs now** on the site at any time. It opens a prefilled GitHub issue with the `run-agent` label. Submit the issue and the workflow starts; the issue closes when the run ends, and the site shows the new results in about 5 minutes. You can also use **Actions → JobLoop agent → Run workflow**.
+- **Pause switch:** press **Pause automatic runs** in the site banner. It opens an issue with the `pause-agent` label; submit it and scheduled runs stop. Press **Resume automatic runs** to start them again. The search button still works while paused. The workflow stores this switch in issues with the labels `pause-agent`, `resume-agent` and `agent-paused`.
 - **Read-only:** the hosted site shows matches, prepared applications, runs and logs. Approving, applying, skipping and settings stay in the local app.
 - **Showcase profile:** `config/showcase.json` holds the profile and resume that the hosted agent uses. Contact details are blank on purpose. Do not put a real phone number, email address or private resume there: the repository and the Pages site are public.
-- **Review mode only:** the hosted demo never submits applications. Auto-submit stays in the local app.
+- **No automatic submission:** the agent never sends applications, local or hosted. It prepares drafts for your review.
 - **Cost:** free. GitHub Actions is free and unlimited for public repositories on standard runners, and GitHub Pages is free for public repositories.
 
-Hosted-build files: `.github/workflows/agent.yml`, `config/showcase.json`, `scripts/run-agent.ts`, `scripts/cloud-bootstrap.ts`, `scripts/export-static.ts`, `scripts/save-state.sh`, `scripts/keep-schedule.sh`.
+Hosted-build files: `.github/workflows/agent.yml`, `config/showcase.json`, `scripts/run-agent.ts`, `scripts/control.sh`, `scripts/cloud-bootstrap.ts`, `scripts/export-static.ts`, `scripts/save-state.sh`, `scripts/keep-schedule.sh`.
 
 To try the hosted build locally:
 
@@ -73,14 +73,14 @@ npm run export:static
 4. Merges the same role posted on several sites (same company, similar title, same city) and keeps one copy with the best score.
 5. Scores the rest against your resume (0–100). Thin postings with very little text cannot score high on one keyword alone.
 6. Stores relevant roles with the reasons for the score and the gaps it found.
-7. Plans applications for roles at or above your minimum score on supported forms. In review mode they wait for your OK. In auto mode they are queued within the daily limit. Portal roles (LinkedIn, Instahyre, Internshala, Shine) are never queued: open them from Matches and press **Mark applied** after you submit.
-8. Opens a real Chromium browser for each queued application, fills the form with your profile and resume, answers standard questions, writes a cover letter and submits.
+7. Prepares application drafts for roles at or above your minimum score on supported forms, up to your per-run limit. Each draft waits for your OK. JobLoop never sends anything by itself. Portal roles (LinkedIn, Instahyre, Internshala, Shine) are never queued: open them from Matches and press **Mark applied** after you submit.
+8. When you approve a draft, JobLoop opens a real Chromium browser, fills the form with your profile and resume, answers standard questions, uses the cover letter and submits. You can also open the job page and apply by hand.
 9. Checks for a confirmation, then saves the status, confirmation text, confirmation link and a screenshot to the application record. If anything is unclear, it stops and marks the item **Needs review**.
 10. Writes a log for every step. One run is processed at a time; a second request is refused until the first finishes.
 
 ## Supported application forms
 
-| Site | Auto-fill and submit | Notes |
+| Site | Fill and submit after your OK | Notes |
 | --- | --- | --- |
 | Greenhouse (`job-boards.greenhouse.io`, `boards.greenhouse.io`) | Yes | Standard fields, resume upload, custom questions from the board API, EEO questions declined. |
 | Lever (`jobs.lever.co`) | Yes | Standard fields, resume upload, links, custom questions. |
@@ -99,9 +99,9 @@ Limits and safety rules:
 ## Settings
 
 - **Profile & resume:** contact details used on forms, work authorization, notice period, expected salary, links. Upload a PDF, DOCX or TXT resume; earlier versions are kept.
-- **Job search:** target roles, locations, work arrangement, minimum match score, per-run and daily limits, job age limit, excluded companies and keywords.
-- **Automation:** review or auto mode, consent checkbox (needed for auto mode), daily time and time zone, hidden browser window, AI cover-letter tailoring.
-- **Sources (defaults, no screen needed):** Indian boards LinkedIn Jobs, Instahyre, Internshala and Shine are on. Global remote feeds are off. Greenhouse company boards that hire in India are on and can auto-submit. Naukri and Google Jobs block automated access, so JobLoop does not fetch them. Adzuna (India) is optional and needs a free API key.
+- **Job search:** target roles, locations, work arrangement, minimum match score, per-run draft limit, job age limit, excluded companies and keywords.
+- **Automation:** schedule time and time zone, hidden browser window, AI cover-letter tailoring. Automatic submission is removed.
+- **Sources (defaults, no screen needed):** Indian boards LinkedIn Jobs, Instahyre, Internshala and Shine are on. Global remote feeds are off. Greenhouse, Lever and Ashby company boards that hire in India are on; JobLoop can fill their forms after you approve a draft. Naukri and Google Jobs block automated access, so JobLoop does not fetch them. Adzuna (India) is optional and needs a free API key.
 - **AI:** enable, set base URL, model and API key. The key is hidden after saving and stays on this computer. Use **Test connection** after saving.
 - **Answer bank:** questions and standard answers reused on every form. Answers you give on the Applications page are added here automatically.
 

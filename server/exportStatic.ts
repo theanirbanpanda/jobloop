@@ -26,18 +26,23 @@ function tzOffsetMs(tz: string, date: Date): number {
   return Date.UTC(y, m - 1, d, hh, mm) - date.getTime();
 }
 
-/** The next instant (ISO) at which the local clock in `tz` shows `time` (HH:MM). */
-export function nextScheduledTime(time: string, tz: string, now = new Date()): string | null {
+/**
+ * The next instant (ISO) at which the local clock in `tz` shows `time` (HH:MM).
+ * Pass `weekdays` (0=Sun … 6=Sat) to limit the answer to those days.
+ */
+export function nextScheduledTime(time: string, tz: string, now = new Date(), weekdays: number[] = []): string | null {
   if (!validTime(time) || !isValidTimezone(tz)) return null;
   const [hh, mm] = time.split(':').map(Number);
   const today = zonedParts(now, tz).date;
-  for (let dayOffset = 0; dayOffset <= 2; dayOffset++) {
+  for (let dayOffset = 0; dayOffset <= 14; dayOffset++) {
     const [y, m, d] = today.split('-').map(Number);
     const day = new Date(Date.UTC(y, m - 1, d + dayOffset));
     const target = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hh, mm);
     let ts = target - tzOffsetMs(tz, new Date(target));
     ts = target - tzOffsetMs(tz, new Date(ts));
-    if (ts > now.getTime()) return new Date(ts).toISOString();
+    if (ts <= now.getTime()) continue;
+    if (weekdays.length && !weekdays.includes(zonedParts(new Date(ts), tz).weekday)) continue;
+    return new Date(ts).toISOString();
   }
   return null;
 }
@@ -67,7 +72,9 @@ export function exportStaticSnapshot(outDir: string): StaticExportResult {
   const settings = getSettings();
   const tz = isValidTimezone(settings.automation.timezone) ? settings.automation.timezone : 'UTC';
   const time = validTime(settings.automation.scheduleTime) ? settings.automation.scheduleTime : '09:00';
-  const dashboard = buildDashboard(nextScheduledTime(time, tz));
+  // The hosted workflow runs on Monday and Thursday (0 = Sunday, so 1 = Monday and 4 = Thursday).
+  const dashboard = buildDashboard(nextScheduledTime(time, tz, new Date(), [1, 4]));
+  dashboard.paused = process.env.JOBLOOP_PAUSED === '1';
   if (dashboard.activeResume) dashboard.activeResume = { ...dashboard.activeResume, text: '' };
   writeJson(dataOut, 'dashboard.json', dashboard);
 

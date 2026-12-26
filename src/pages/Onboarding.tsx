@@ -108,9 +108,6 @@ export default function Onboarding({ settings, onDone }: Props) {
         return 'Choose a valid time zone.';
       }
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(form.automation.scheduleTime)) return 'Run time must look like 09:00.';
-      if (form.automation.applyMode === 'auto' && !form.profile.consentToTerms) {
-        return 'Tick the consent box to turn on auto-submit, or pick Review first.';
-      }
     }
     return '';
   };
@@ -322,31 +319,10 @@ export default function Onboarding({ settings, onDone }: Props) {
 
           {step === 3 ? (
             <>
-              <h2 className="onb-h2">How should applications be sent?</h2>
-              <p className="onb-lede">You can change this at any time in Settings.</p>
-              <div className="mode-grid">
-                <label className={`mode-option${form.automation.applyMode === 'review' ? ' active' : ''}`}>
-                  <input type="radio" name="onbApplyMode" checked={form.automation.applyMode === 'review'} onChange={() => setAuto({ applyMode: 'review' })} />
-                  <div>
-                    <div className="mode-title">Review first</div>
-                    <div className="mode-text">JobLoop prepares each application. Nothing is sent until you approve it. Recommended for the first days.</div>
-                  </div>
-                </label>
-                <label className={`mode-option${form.automation.applyMode === 'auto' ? ' active' : ''}`}>
-                  <input type="radio" name="onbApplyMode" checked={form.automation.applyMode === 'auto'} onChange={() => setAuto({ applyMode: 'auto' })} />
-                  <div>
-                    <div className="mode-title">Apply automatically</div>
-                    <div className="mode-text">Each run submits matching roles on Greenhouse, Lever and Ashby, up to your daily limit. Pauses on CAPTCHAs and unusual questions.</div>
-                  </div>
-                </label>
-              </div>
-              <label className="check-row">
-                <input type="checkbox" checked={form.profile.consentToTerms} onChange={(e) => setProfile({ consentToTerms: e.target.checked })} />
-                <span>
-                  I allow JobLoop to submit applications on my behalf with the details and resume in this profile. I will
-                  review the applications page and follow up on employers myself.
-                </span>
-              </label>
+              <h2 className="onb-h2">Applications stay in your hands</h2>
+              <p className="onb-lede">
+                JobLoop never sends an application by itself. It prepares drafts; you check and approve each one.
+              </p>
 
               <div className="form-grid onb-schedule">
                 <Field label="Daily run time" hint="The agent runs once a day at this time.">
@@ -369,12 +345,9 @@ export default function Onboarding({ settings, onDone }: Props) {
                 </div>
                 <Toggle checked={form.automation.scheduleEnabled} onChange={(v) => setAuto({ scheduleEnabled: v })} label="Run every day automatically" />
               </div>
-              <div className="form-grid form-grid-3">
-                <Field label="Max applications per run">
+              <div className="form-grid">
+                <Field label="Max prepared drafts per run">
                   <input className="input" type="number" min={1} max={40} value={form.preferences.maxPerRun} onChange={(e) => setPrefs({ maxPerRun: Number(e.target.value) })} />
-                </Field>
-                <Field label="Daily auto-submit limit">
-                  <input className="input" type="number" min={0} max={40} value={form.preferences.dailyLimit} onChange={(e) => setPrefs({ dailyLimit: Number(e.target.value) })} />
                 </Field>
                 <Field label="Ignore jobs older than (days)">
                   <input className="input" type="number" min={1} max={365} value={form.preferences.maxAgeDays} onChange={(e) => setPrefs({ maxAgeDays: Number(e.target.value) })} />
@@ -393,7 +366,7 @@ export default function Onboarding({ settings, onDone }: Props) {
                 </div>
                 <div>
                   <span>Applying</span>
-                  <strong>{form.automation.applyMode === 'auto' ? 'Apply automatically' : 'Review first'}</strong>
+                  <strong>Review first (nothing is sent without your OK)</strong>
                 </div>
                 <div>
                   <span>Schedule</span>

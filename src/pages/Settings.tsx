@@ -428,14 +428,11 @@ export default function Settings({ settings, toast, refresh, onSaved }: Props) {
             value={form.preferences.minScore}
             onChange={(e) => setPrefs({ minScore: Number(e.target.value) })}
           />
-          <span className="hint">Roles below this score are hidden and never queued. Higher means fewer, closer-fit roles.</span>
+          <span className="hint">Roles below this score are hidden and never prepared. Higher means fewer, closer-fit roles.</span>
         </div>
-        <div className="form-grid form-grid-3">
-          <Field label="Max applications per run">
+        <div className="form-grid">
+          <Field label="Max prepared drafts per run">
             <input className="input" type="number" min={1} max={40} value={form.preferences.maxPerRun} onChange={(e) => setPrefs({ maxPerRun: Number(e.target.value) })} />
-          </Field>
-          <Field label="Daily auto-submit limit">
-            <input className="input" type="number" min={0} max={40} value={form.preferences.dailyLimit} onChange={(e) => setPrefs({ dailyLimit: Number(e.target.value) })} />
           </Field>
           <Field label="Ignore jobs older than (days)">
             <input className="input" type="number" min={1} max={365} value={form.preferences.maxAgeDays} onChange={(e) => setPrefs({ maxAgeDays: Number(e.target.value) })} />
@@ -465,32 +462,10 @@ export default function Settings({ settings, toast, refresh, onSaved }: Props) {
         <div className="card-head">
           <h3 className="card-title">How applications are sent</h3>
         </div>
-        <div className="mode-grid">
-          <label className={`mode-option${form.automation.applyMode === 'review' ? ' active' : ''}`}>
-            <input type="radio" name="applyMode" checked={form.automation.applyMode === 'review'} onChange={() => setAuto({ applyMode: 'review' })} />
-            <div>
-              <div className="mode-title">Review first</div>
-              <div className="mode-text">Nothing is sent until you approve each application. Best for your first days and for careful control.</div>
-            </div>
-          </label>
-          <label className={`mode-option${form.automation.applyMode === 'auto' ? ' active' : ''}`}>
-            <input type="radio" name="applyMode" checked={form.automation.applyMode === 'auto'} onChange={() => setAuto({ applyMode: 'auto' })} />
-            <div>
-              <div className="mode-title">Apply automatically</div>
-              <div className="mode-text">Each run submits matching roles on Greenhouse, Lever and Ashby, up to your daily limit. Pauses on CAPTCHAs and unusual questions.</div>
-            </div>
-          </label>
-        </div>
-        <label className="check-row">
-          <input type="checkbox" checked={form.profile.consentToTerms} onChange={(e) => setProfile({ consentToTerms: e.target.checked })} />
-          <span>
-            I allow JobLoop to submit applications on my behalf with the details and resume in this profile. I will review
-            the applications page and follow up on employers myself.
-          </span>
-        </label>
-        {form.automation.applyMode === 'auto' && !form.profile.consentToTerms ? (
-          <div className="form-error">Tick the consent box to turn on auto-submit, or switch back to Review first.</div>
-        ) : null}
+        <p className="muted small">
+          JobLoop never sends an application by itself. Each run prepares drafts for roles that match your resume. You
+          check every draft, then approve it or apply on the job page yourself. Automatic submission is removed.
+        </p>
       </section>
 
       <section className="card">
