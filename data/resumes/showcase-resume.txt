@@ -1,0 +1,44 @@
+ANIRBAN PANDA
+SUMMARY
+Enterprise IT professional with a CS background and 3 years of experience, operating as a product owner for workflow automation
+and GenAI agent rollouts. Transitioning into Associate Product Manager roles with grounded PM fundamentals and the hands-on
+ability to build with AI—taking ideas from problem discovery and PRDs to live MVPs
+SKILLS
+Product PRDs, User Journey, UI/UX, Roadmapping, Prioritization, MVP Scoping, Metrics & KPIs, Stakeholder Management
+AI RAG, LLM Evals, Guardrails & Harness Design, Prompt & Context Engineering, Agentic Workflows, MCP Servers
+Technical Python, SQL (MySQL), REST APIs, React.js, Node.js, Git
+Tools Cursor, Claude Code, Antigravity, Figma, Google Analytics, Excel, ServiceNow
+EXPERIENCE
+Associate – SAP Workflow Automation, Cognizant Technology Solutions Jan 2024 – Present
+• Owned the end-to-end product lifecycle for access-control and master-data automation across 100+ systems for a Fortune 50
+CPG enterprise—from discovery, prioritization, and BRDs to backlog sequencing, UAT, and rollout—cutting manual effort by
+80% across 300+ monthly tickets.
+• Scoped, built, and drove adoption of GenAI agents across internal engineering teams (40+ engineers), cutting turnaround time
+from 5 days to 8 hours and reducing manual errors by up to 60%.
+• Managed cross-functional execution between client stakeholders, process owners, and engineering teams—resolving
+functional ambiguities, aligning implementation decisions with business requirements, and presenting delivery to leadership.
+Software Engineering Intern, LTIMindtree 2023
+• Completed structured training in Java, SQL and enterprise SDLC; executed guided development assignments in Agile sprints.
+PROJECTS
+Margsutra | Expedition Safety & Management Platform PRD | GitHub | Live
+• Led product discovery through 15+ trekker interviews, combining user insights with first-hand high-altitude experience to
+identify a critical safety problem: loss of trekker visibility beyond cellular coverage. Authored the PRD, mapped user journeys
+and defined MVP scope, prioritizing live tracking, off-grid SOS and coordinated rescue.
+• Translated product requirements into end-to-end workflows spanning trip planning, booking and field operations for trekkers,
+organizers, guides and SAR teams; delivered real-time GPS tracking, geofence breach alerts, group proximity monitoring and
+offline location synchronization.
+• Designed an off-grid Search & Rescue (SAR) workflow — from ESP32 and LoRa-powered SOS, GPS, and vitals telemetry intake
+to medical-profile access, severity triage, responder dispatch, and auditable resolution — via an event-driven Express, Firestore,
+and Socket.IO console.
+NiveshLens | AI-Native Financial Risk & Research Platform GitHub
+• Led 0-to-1 discovery, PRD, and MVP prioritization for an AI financial intelligence platform validated with 20+ users—pairing
+LLMs (unstructured document reasoning) with deterministic logic to minimize AI errors in high-stakes workflows.
+• Designed a production-grade RAG and structured-extraction pipeline with an automated eval harness, citation verification, and
+prompt-injection guardrails—curbing hallucinations, optimizing latency and token costs, and enforcing SEBI regulatory
+compliance.
+• Built an AI-native distribution model via a read-only MCP server, turning NiveshLens into a plug-and-play intelligence layer for
+external AI agents while keeping user portfolios zero-login and private.
+EDUCATION
+B.Tech, Computer Science & Engineering · University of Engineering and Management, Kolkata · CGPA 8.9 2023
+CERTIFICATIONS
+IBM Product Manager Professional Certificate (2026) · Pendo Product-led Certification (2026)
