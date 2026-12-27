@@ -38,9 +38,11 @@ export function parseExperienceRequirement(text: string): ExperienceRange | null
     if (/\b(?:fresher|freshers|no prior experience|entry[- ]level)\b/i.test(t)) return { min: 0, max: null, text: 'fresher' };
     return null;
   }
-  // The most demanding requirement in the posting is the real bar.
-  found.sort((a, b) => b.min - a.min);
-  return found[0];
+  // A stated range beats the single-year match inside it ("2-5 years" also matches "5 years of experience").
+  const ranges = found.filter((f) => f.max !== null);
+  const pool = ranges.length ? ranges : found;
+  pool.sort((a, b) => b.min - a.min || (b.max ?? 0) - (a.max ?? 0));
+  return pool[0];
 }
 
 export interface JobChecks {
@@ -113,6 +115,92 @@ function extractSalary(text: string): string | null {
     // A bare number with no currency or unit is not a salary, so skip those.
     if (!/(?:₹|Rs\.?|INR|LPA|lakh|lacs?|per annum|p\.?a\.?|per month|\/month)/i.test(value)) continue;
     return value.slice(0, 60);
+  }
+  return null;
+}
+
+export interface MonthlySalary {
+  /** Lowest monthly pay in INR stated by the posting. */
+  min: number;
+  /** Highest monthly pay in INR stated by the posting. */
+  max: number;
+}
+
+function amount(raw: string): number {
+  return Number(raw.replace(/,/g, ''));
+}
+
+function annualToMonthly(value: number): number {
+  return Math.round(value / 12);
+}
+
+/**
+ * Read a monthly INR pay range from a salary field or posting text.
+ * Returns null when the text does not state a clear INR pay amount.
+ * Nothing is guessed: USD amounts, "best in industry" and blank text return null.
+ */
+export function parseMonthlySalary(salaryField: string, description = ''): MonthlySalary | null {
+  const descChunks = (description || '')
+    .match(/[^.\n]{0,90}\b(?:salary|ctc|compensation|stipend|package|pay|paid)\b[^.\n]{0,140}/gi)
+    ?.join(' ') ?? '';
+  const sources = [salaryField, descChunks].filter((s) => typeof s === 'string' && s.trim());
+  for (const raw of sources) {
+    const t = raw.replace(/\s+/g, ' ');
+    // Explicit monthly range: "₹40,000 - ₹60,000 per month", "Rs 40k - 60k /month"
+    let m = t.match(/(?:₹|Rs\.?|INR)\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:-|–|—|to)\s*(?:₹|Rs\.?|INR)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:\/month|\/mo\b|per month|p\.?m\.?\b)/i);
+    if (m) {
+      const a = amount(m[1]) * (m[2] ? 1000 : 1);
+      const b = amount(m[3]) * (m[4] ? 1000 : 1);
+      return { min: Math.min(a, b), max: Math.max(a, b) };
+    }
+    // Explicit monthly amount: "₹40,000/month", "stipend of ₹45k per month", "₹20 - ₹25 / mo"
+    m = t.match(/(?:₹|Rs\.?|INR)\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:-|–|—|to)\s*(?:₹|Rs\.?|INR)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*\/ mo\b/i);
+    if (m) {
+      const a = amount(m[1]) * (m[2] ? 1000 : 1);
+      const b = amount(m[3]) * (m[4] ? 1000 : 1);
+      return { min: Math.min(a, b), max: Math.max(a, b) };
+    }
+    m = t.match(/(?:₹|Rs\.?|INR)\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:\/month|\/mo\b|per month|p\.?m\.?\b)/i);
+    if (m) {
+      const v = amount(m[1]) * (m[2] ? 1000 : 1);
+      if (v > 0) return { min: v, max: v };
+    }
+    m = t.match(/stipend\s*(?:of|is|:)?\s*(?:₹|Rs\.?|INR)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\b/i);
+    if (m) {
+      const v = amount(m[1]) * (m[2] ? 1000 : 1);
+      if (v > 0) return { min: v, max: v };
+    }
+    // LPA or lakh ranges: "6-10 LPA", "₹6L - ₹10L / yr", "12 to 18 lakhs"
+    m = t.match(/(?:₹|Rs\.?|INR)?\s*(\d+(?:\.\d+)?)\s*(?:L\b)?\s*(?:-|–|—|to)\s*(?:₹|Rs\.?|INR)?\s*(\d+(?:\.\d+)?)\s*(?:L\b|LPA|lakhs?|lacs?)\b/i);
+    if (m) {
+      const a = Math.round((Number(m[1]) * 100000) / 12);
+      const b = Math.round((Number(m[2]) * 100000) / 12);
+      return { min: Math.min(a, b), max: Math.max(a, b) };
+    }
+    m = t.match(/(\d+(?:\.\d+)?)\s*(?:LPA|lakhs?|lacs?)\b/i);
+    if (m) {
+      const v = Math.round((Number(m[1]) * 100000) / 12);
+      if (v > 0) return { min: v, max: v };
+    }
+    // Rupee ranges: "₹ 8,00,000 - 10,00,000", "Rs. 30,000 - Rs. 50,000"
+    m = t.match(/(?:₹|Rs\.?|INR)\s*(\d[\d,]*(?:\.\d+)?)\s*(?:-|–|—|to)\s*(?:₹|Rs\.?|INR)?\s*(\d[\d,]*(?:\.\d+)?)/i);
+    if (m) {
+      let a = amount(m[1]);
+      let b = amount(m[2]);
+      if (a <= 0 || b <= 0) continue;
+      const annual = /(?:\/year|\/yr|per annum|p\.?a\.?\b|annum)/i.test(t) || Math.max(a, b) >= 100000;
+      if (annual) {
+        a = annualToMonthly(a);
+        b = annualToMonthly(b);
+      }
+      return { min: Math.min(a, b), max: Math.max(a, b) };
+    }
+    // Single rupee amount with an annual unit: "₹12,00,000 per annum"
+    m = t.match(/(?:₹|Rs\.?|INR)\s*(\d[\d,]*(?:\.\d+)?)\s*(?:\/year|\/yr|per annum|p\.?a\.?\b)/i);
+    if (m) {
+      const v = annualToMonthly(amount(m[1]));
+      if (v > 0) return { min: v, max: v };
+    }
   }
   return null;
 }

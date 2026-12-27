@@ -35,6 +35,16 @@ export interface Preferences {
   maxAgeDays: number;
   excludeCompanies: string[];
   excludeKeywords: string[];
+  /** Keep roles that ask for at most this many years. Roles with no stated experience stay. null = no limit. */
+  maxExperienceYears: number | null;
+  /** Include internship and trainee roles. */
+  includeInternships: boolean;
+  /** Hide roles that pay less than this per month in INR. 0 = no pay filter. */
+  minMonthlySalary: number;
+  /** When a pay filter is set, also hide roles that do not list pay. */
+  requireKnownSalary: boolean;
+  /** How many top matches the Overview page shows. */
+  topMatches: number;
 }
 
 export interface AutomationSettings {
@@ -313,6 +323,11 @@ export const DEFAULT_PREFERENCES: Preferences = {
   maxAgeDays: 45,
   excludeCompanies: [],
   excludeKeywords: [],
+  maxExperienceYears: null,
+  includeInternships: true,
+  minMonthlySalary: 0,
+  requireKnownSalary: true,
+  topMatches: 6,
 };
 
 export const DEFAULT_AUTOMATION: AutomationSettings = {

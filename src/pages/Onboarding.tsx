@@ -10,6 +10,7 @@ import type {
 } from '../../shared/types';
 import { api, errText } from '../api';
 import { Field, OptionsSelect, Spinner, TIMEZONES, TagInput, Toggle } from '../ui';
+import { LogoMark } from '../Logo';
 
 const STEPS = ['Resume', 'About you', 'Job search', 'Automation'];
 
@@ -162,7 +163,10 @@ export default function Onboarding({ settings, onDone }: Props) {
     <div className="onboarding">
       <div className="onb-wrap">
         <div className="onb-top">
-          <span className="brand-mark brand-mark-dark">JobLoop</span>
+          <span className="row">
+            <LogoMark size={28} />
+            <span className="brand-mark brand-mark-dark">JobLoop</span>
+          </span>
           <span className="onb-step-label">
             Step {step + 1} of {STEPS.length} · {STEPS[step]}
           </span>

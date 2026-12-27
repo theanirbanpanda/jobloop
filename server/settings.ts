@@ -78,6 +78,26 @@ export function normalizeIncoming(body: unknown, current: Settings): Settings {
   if ('maxAgeDays' in pr) preferences.maxAgeDays = cleanNumber(pr.maxAgeDays, cur.preferences.maxAgeDays, 1, 365);
   if ('excludeCompanies' in pr) preferences.excludeCompanies = cleanList(pr.excludeCompanies, 50);
   if ('excludeKeywords' in pr) preferences.excludeKeywords = cleanList(pr.excludeKeywords, 50);
+  if ('maxExperienceYears' in pr) {
+    const raw = pr.maxExperienceYears;
+    if (raw === null || raw === undefined || raw === '') preferences.maxExperienceYears = null;
+    else {
+      const n = typeof raw === 'number' ? raw : Number(raw);
+      preferences.maxExperienceYears = Number.isFinite(n) ? Math.max(0, Math.min(25, Math.round(n))) : cur.preferences.maxExperienceYears;
+    }
+  }
+  if ('includeInternships' in pr) {
+    preferences.includeInternships = cleanBool(pr.includeInternships, cur.preferences.includeInternships);
+  }
+  if ('minMonthlySalary' in pr) {
+    preferences.minMonthlySalary = cleanNumber(pr.minMonthlySalary, cur.preferences.minMonthlySalary, 0, 10000000);
+  }
+  if ('requireKnownSalary' in pr) {
+    preferences.requireKnownSalary = cleanBool(pr.requireKnownSalary, cur.preferences.requireKnownSalary);
+  }
+  if ('topMatches' in pr) {
+    preferences.topMatches = cleanNumber(pr.topMatches, cur.preferences.topMatches, 1, 50);
+  }
 
   const automation = { ...cur.automation };
   // Automatic submission is removed. Applications are always prepared for manual review.

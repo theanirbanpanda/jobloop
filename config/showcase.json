@@ -26,8 +26,9 @@
     "preferences": {
       "titles": [
         "Product Manager",
+        "AI Product Manager",
         "Associate Product Manager",
-        "APM"
+        "Product Management Intern"
       ],
       "locations": [
         "Pune",
@@ -39,12 +40,17 @@
       ],
       "remote": "any",
       "employmentTypes": [],
-      "minScore": 72,
+      "minScore": 60,
       "dailyLimit": 8,
       "maxPerRun": 10,
       "maxAgeDays": 45,
       "excludeCompanies": [],
-      "excludeKeywords": []
+      "excludeKeywords": [],
+      "maxExperienceYears": 2,
+      "includeInternships": true,
+      "minMonthlySalary": 40000,
+      "requireKnownSalary": false,
+      "topMatches": 15
     },
     "automation": {
       "applyMode": "review",

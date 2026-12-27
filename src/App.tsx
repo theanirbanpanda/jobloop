@@ -20,6 +20,7 @@ import Matches from './pages/Matches';
 import Ledger from './pages/Ledger';
 import Settings from './pages/Settings';
 import Preferences from './pages/Preferences';
+import { LogoMark } from './Logo';
 
 export type PageId = 'overview' | 'matches' | 'ledger' | 'preferences' | 'settings';
 
@@ -182,6 +183,7 @@ export default function App() {
     return (
       <div className="splash">
         <div className="splash-brand">
+          <LogoMark size={56} />
           <span className="display splash-logo">JobLoop</span>
           <Spinner size={18} />
         </div>
@@ -209,8 +211,11 @@ export default function App() {
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">JobLoop</span>
-          <span className="brand-sub">daily job agent</span>
+          <LogoMark size={38} />
+          <div className="brand-text">
+            <span className="brand-mark">JobLoop</span>
+            <span className="brand-sub">daily job agent</span>
+          </div>
         </div>
         <nav className="nav">
           {NAV.map((item) => {

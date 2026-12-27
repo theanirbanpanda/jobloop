@@ -3,11 +3,13 @@ import { Check, ExternalLink, FileText, Upload } from 'lucide-react';
 import type { Preferences as Prefs, PublicSettings, ResumeRecord } from '../../shared/types';
 import { formatDate } from '../../shared/format';
 import { api, errText, showcase } from '../api';
-import { Field, Spinner, TagInput, type ToastFn } from '../ui';
+import { Field, Spinner, TagInput, Toggle, type ToastFn } from '../ui';
 
 const ROLE_SUGGESTIONS = [
   'Product Manager',
+  'AI Product Manager',
   'Associate Product Manager',
+  'Product Management Intern',
   'APM',
   'Frontend Engineer',
   'Software Engineer',
@@ -198,6 +200,30 @@ export default function Preferences({ settings, toast, refresh }: Props) {
               <strong>{prefs.maxAgeDays} days</strong>
             </div>
             <div>
+              <span>Max experience asked</span>
+              <strong>
+                {prefs.maxExperienceYears === null
+                  ? 'No limit'
+                  : `${prefs.maxExperienceYears} years or less (roles with no experience stated stay)`}
+              </strong>
+            </div>
+            <div>
+              <span>Internships</span>
+              <strong>{prefs.includeInternships ? 'Included' : 'Hidden'}</strong>
+            </div>
+            <div>
+              <span>Minimum pay</span>
+              <strong>
+                {prefs.minMonthlySalary > 0
+                  ? `₹${prefs.minMonthlySalary.toLocaleString('en-IN')} per month${prefs.requireKnownSalary ? ' (roles with no pay listed are hidden)' : ' (roles with no pay listed stay)'}`
+                  : 'No limit'}
+              </strong>
+            </div>
+            <div>
+              <span>Top matches shown</span>
+              <strong>{prefs.topMatches}</strong>
+            </div>
+            <div>
               <span>Skipped companies</span>
               <strong>{prefs.excludeCompanies.length ? prefs.excludeCompanies.join(', ') : 'None'}</strong>
             </div>
@@ -313,6 +339,28 @@ export default function Preferences({ settings, toast, refresh }: Props) {
               onChange={(e) => setPrefs({ minScore: Number(e.target.value) })}
             />
           </div>
+          <div className="switch-row">
+            <div>
+              <div className="switch-title">Include internships</div>
+              <div className="switch-text">Keep internship and trainee roles in the results.</div>
+            </div>
+            <Toggle
+              checked={prefs.includeInternships}
+              onChange={(v) => setPrefs({ includeInternships: v })}
+              label="Include internships"
+            />
+          </div>
+          <div className="switch-row">
+            <div>
+              <div className="switch-title">Hide roles with no pay listed</div>
+              <div className="switch-text">When a minimum pay is set, drop roles that do not list pay so JobLoop does not guess.</div>
+            </div>
+            <Toggle
+              checked={prefs.requireKnownSalary}
+              onChange={(v) => setPrefs({ requireKnownSalary: v })}
+              label="Hide roles with no pay listed"
+            />
+          </div>
           <div className="form-grid">
             <Field label="Max drafts per run">
               <input
@@ -332,6 +380,44 @@ export default function Preferences({ settings, toast, refresh }: Props) {
                 max={365}
                 value={prefs.maxAgeDays}
                 onChange={(e) => setPrefs({ maxAgeDays: Number(e.target.value) })}
+              />
+            </Field>
+            <Field
+              label="Max experience a role may ask (years)"
+              hint="Roles asking for more are hidden. Roles with no experience stated stay. Leave empty for no limit."
+            >
+              <input
+                className="input"
+                type="number"
+                min={0}
+                max={25}
+                step={1}
+                value={prefs.maxExperienceYears ?? ''}
+                placeholder="No limit"
+                onChange={(e) => setPrefs({ maxExperienceYears: e.target.value === '' ? null : Number(e.target.value) })}
+              />
+            </Field>
+            <Field
+              label="Minimum pay (₹ per month)"
+              hint="Roles listed with lower pay are hidden. Enter 0 for no pay filter."
+            >
+              <input
+                className="input"
+                type="number"
+                min={0}
+                step={5000}
+                value={prefs.minMonthlySalary}
+                onChange={(e) => setPrefs({ minMonthlySalary: Number(e.target.value) })}
+              />
+            </Field>
+            <Field label="Top matches to show" hint="How many roles the Overview page lists.">
+              <input
+                className="input"
+                type="number"
+                min={1}
+                max={50}
+                value={prefs.topMatches}
+                onChange={(e) => setPrefs({ topMatches: Number(e.target.value) })}
               />
             </Field>
             <Field label="Skip these companies" wide>

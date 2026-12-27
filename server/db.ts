@@ -541,6 +541,37 @@ export function upsertJob(job: JobInput, score: ScoreInput, runId: number | null
   return { job: getJob(Number(result.lastInsertRowid))!, fresh: true };
 }
 
+export function updateJobScore(id: number, score: ScoreInput, status?: JobStatus): void {
+  const sets = [
+    'score = ?',
+    'score_source = ?',
+    'matched_skills = ?',
+    'missing_skills = ?',
+    'reasons = ?',
+    'gaps = ?',
+    'recommendation = ?',
+    'excluded_reason = ?',
+    'updated_at = ?',
+  ];
+  const params: SQLInputValue[] = [
+    score.score,
+    score.scoreSource,
+    JSON.stringify(score.matchedSkills),
+    JSON.stringify(score.missingSkills),
+    JSON.stringify(score.reasons),
+    JSON.stringify(score.gaps),
+    score.recommendation,
+    score.excludedReason,
+    nowIso(),
+  ];
+  if (status) {
+    sets.push('status = ?');
+    params.push(status);
+  }
+  params.push(id);
+  db.prepare(`UPDATE jobs SET ${sets.join(', ')} WHERE id = ?`).run(...params);
+}
+
 export function setJobStatus(id: number, status: JobStatus, extra: Partial<{ coverLetter: string | null }> = {}): void {
   if (extra.coverLetter !== undefined) {
     db.prepare('UPDATE jobs SET status = ?, cover_letter = ?, updated_at = ? WHERE id = ?').run(

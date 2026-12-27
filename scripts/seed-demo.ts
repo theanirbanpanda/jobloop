@@ -115,6 +115,11 @@ const settings: Settings = {
     maxAgeDays: 45,
     excludeCompanies: [],
     excludeKeywords: [],
+    maxExperienceYears: null,
+    includeInternships: true,
+    minMonthlySalary: 0,
+    requireKnownSalary: true,
+    topMatches: 6,
   },
   automation: {
     applyMode: 'review',

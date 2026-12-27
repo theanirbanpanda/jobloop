@@ -14,6 +14,7 @@ import { extractSkills } from '../server/skills.js';
 import { inferYearsExperience } from '../server/resume.js';
 import { answerExperienceQuestion } from '../server/apply/browser.js';
 import { scoreJob, type ScoreContext } from '../server/matcher.js';
+import { parseExperienceRequirement, parseMonthlySalary } from '../shared/checks.js';
 import { extractJobLinks, humanizeSlug, parseAtsHints, postingsFromHtml } from '../server/jobpage.js';
 import type { JobRecord, Preferences, Profile } from '../shared/types.js';
 import { DEFAULT_PREFERENCES, DEFAULT_PROFILE } from '../shared/types.js';
@@ -175,6 +176,86 @@ test('scoreJob keeps a remote role when remote only is requested', () => {
   });
   assert.notEqual(result.recommendation, 'skip');
   assert.ok(result.score >= 62);
+});
+
+test('parseExperienceRequirement keeps a stated range over its upper single-year match', () => {
+  assert.deepEqual(parseExperienceRequirement('Product Manager role. 2-5 years of experience.'), {
+    min: 2,
+    max: 5,
+    text: '2-5 years',
+  });
+});
+
+test('parseMonthlySalary reads Indian pay formats and does not guess', () => {
+  assert.deepEqual(parseMonthlySalary('₹6L - ₹10L / yr'), { min: 50000, max: 83333 });
+  assert.deepEqual(parseMonthlySalary('12 - 18 Lakh/Yr'), { min: 100000, max: 150000 });
+  assert.deepEqual(parseMonthlySalary('₹40,000 - ₹60,000 per month'), { min: 40000, max: 60000 });
+  assert.deepEqual(parseMonthlySalary('Stipend: ₹45,000 per month'), { min: 45000, max: 45000 });
+  assert.deepEqual(parseMonthlySalary('Rs. 300,000 - Rs. 500,000'), { min: 25000, max: 41667 });
+  assert.equal(parseMonthlySalary('Best in industry'), null);
+  assert.equal(parseMonthlySalary('$130,000 – $170,000'), null);
+  assert.equal(parseMonthlySalary('', 'We serve 20 lakh users across India.'), null);
+  assert.deepEqual(parseMonthlySalary('', 'Salary: ₹8L - ₹15L per annum. 2-5 years of experience.'), {
+    min: 66667,
+    max: 125000,
+  });
+});
+
+test('scoreJob applies experience, internship and pay filters', () => {
+  const pmPrefs: Preferences = {
+    ...prefs,
+    titles: ['Product Manager', 'Product Management Intern'],
+    locations: [],
+    minScore: 62,
+    maxExperienceYears: 2,
+    includeInternships: true,
+    minMonthlySalary: 40000,
+    requireKnownSalary: true,
+  };
+  const base = job({
+    title: 'Product Manager',
+    salary: '₹8L - ₹15L / yr',
+    description: 'Product Manager role. 2-5 years of experience. Salary ₹8L - ₹15L per year.',
+  });
+  const ok = scoreJob(base, { ...ctx, preferences: pmPrefs });
+  assert.notEqual(ok.recommendation, 'skip');
+  assert.equal(ok.excludedReason, null);
+
+  const tooSenior = scoreJob(job({ ...base, description: 'Product Manager role. 4+ years of experience. Salary ₹8L - ₹15L per year.' }), {
+    ...ctx,
+    preferences: pmPrefs,
+  });
+  assert.match(tooSenior.excludedReason ?? '', /above your 2-year limit/);
+
+  const lowPay = scoreJob(job({ ...base, salary: '₹3L - ₹5L / yr', description: 'Product Manager role. 1-2 years of experience. Salary ₹3L - ₹5L per year.' }), {
+    ...ctx,
+    preferences: pmPrefs,
+  });
+  assert.match(lowPay.excludedReason ?? '', /below your/);
+
+  const noPay = scoreJob(job({ ...base, salary: '', description: 'Product Manager role. 1-2 years of experience.' }), {
+    ...ctx,
+    preferences: pmPrefs,
+  });
+  assert.match(noPay.excludedReason ?? '', /Pay is not listed/);
+
+  const intern = scoreJob(
+    job({
+      ...base,
+      title: 'Product Management Intern',
+      salary: '₹45,000 / month',
+      description: 'Internship for freshers. Stipend ₹45,000 per month.',
+    }),
+    { ...ctx, preferences: pmPrefs },
+  );
+  assert.equal(intern.excludedReason, null);
+  assert.notEqual(intern.recommendation, 'skip');
+
+  const noIntern = scoreJob(
+    job({ ...base, title: 'Product Management Intern', salary: '₹45,000 / month', description: 'Internship for freshers. Stipend ₹45,000 per month.' }),
+    { ...ctx, preferences: { ...pmPrefs, includeInternships: false } },
+  );
+  assert.match(noIntern.excludedReason ?? '', /Internship/);
 });
 
 test('inferYearsExperience reads explicit statements and dated roles', () => {

@@ -36,6 +36,7 @@ import {
   listJobs,
   setJobStatus,
   updateApplication,
+  updateJobScore,
   updateRunStats,
   upsertJob,
   type JobInput,
@@ -170,6 +171,39 @@ export async function runAgent(trigger: RunRecord['trigger'] = 'manual'): Promis
       profile: settings.profile,
       preferences: settings.preferences,
     };
+
+    // Re-check stored roles against the current rules so preference changes also apply to old matches.
+    const storedNow: JobRecord[] = [];
+    for (let offset = 0; offset < 5000; offset += 500) {
+      const page = listJobs({ status: 'all', sort: 'date', limit: 500, offset, includeExcluded: true });
+      storedNow.push(...page.jobs);
+      if (page.jobs.length < 500) break;
+    }
+    let reHidden = 0;
+    let reShown = 0;
+    for (const old of storedNow) {
+      if (old.status !== 'new' && old.status !== 'skipped') continue;
+      // A job you skipped by hand stays skipped and hidden.
+      if (old.status === 'skipped' && !old.excludedReason) continue;
+      const local = scoreJob(old, ctx);
+      const fail = local.recommendation === 'skip' || Boolean(local.excludedReason);
+      if (fail) {
+        if (old.status === 'new') {
+          updateJobScore(old.id, local, 'skipped');
+          reHidden++;
+        } else {
+          updateJobScore(old.id, local);
+        }
+      } else if (old.status === 'skipped' && old.excludedReason) {
+        updateJobScore(old.id, local, 'new');
+        reShown++;
+      } else {
+        updateJobScore(old.id, local);
+      }
+    }
+    if (reHidden || reShown) {
+      addLog(rid, 'info', `Re-checked ${storedNow.length} stored roles against your current rules: ${reHidden} hidden, ${reShown} restored.`);
+    }
 
     // Compute local scores first so AI (when configured) is spent on the best candidates.
     const dedup = new Map<string, { raw: RawJob; job: JobRecord; local: ReturnType<typeof scoreJob> }>();

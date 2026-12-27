@@ -1,5 +1,5 @@
 import type { JobRecord, Preferences, Profile, Recommendation, Settings } from '../shared/types.js';
-import { parseExperienceRequirement, type ExperienceRange } from '../shared/checks.js';
+import { parseExperienceRequirement, parseMonthlySalary, type ExperienceRange } from '../shared/checks.js';
 import { effectiveAi } from './ai.js';
 import type { ScoreInput } from './db.js';
 import { expandTitle, extractSkills, roleFamilies, words } from './skills.js';
@@ -146,6 +146,8 @@ export function scoreJob(job: JobRecord, ctx: ScoreContext): ScoreInput {
   const { profile, preferences: prefs, resumeSkills } = ctx;
   const reasons: string[] = [];
   const gaps: string[] = [];
+  const maxAsked = prefs.maxExperienceYears;
+  const minPay = prefs.minMonthlySalary ?? 0;
   const titleAndText = `${job.title}\n${job.tags.join(' ')}\n${job.description}`;
   const lowerAll = `${job.title}\n${job.company}\n${job.description}`.toLowerCase();
 
@@ -166,6 +168,51 @@ export function scoreJob(job: JobRecord, ctx: ScoreContext): ScoreInput {
   const loc = locationFit(job, prefs);
   if (loc.excluded) {
     return { score: 0, scoreSource: 'local', matchedSkills: [], missingSkills: [], reasons: [], gaps: loc.gap ? [loc.gap] : [], recommendation: 'skip', excludedReason: loc.excluded };
+  }
+
+  // Internship filter.
+  const isInternship = /\b(?:intern|internship|trainee|apprentice)\b/i.test(job.title);
+  if (isInternship && prefs.includeInternships === false) {
+    return {
+      score: 0,
+      scoreSource: 'local',
+      matchedSkills: [],
+      missingSkills: [],
+      reasons: [],
+      gaps: [],
+      recommendation: 'skip',
+      excludedReason: 'Internship role, and you asked to hide internships.',
+    };
+  }
+
+  // Pay filter. Only stated pay counts; nothing is guessed.
+  const pay = minPay > 0 ? parseMonthlySalary(job.salary || '', job.description || '') : null;
+  if (minPay > 0) {
+    if (!pay) {
+      if (prefs.requireKnownSalary !== false) {
+        return {
+          score: 0,
+          scoreSource: 'local',
+          matchedSkills: [],
+          missingSkills: [],
+          reasons: [],
+          gaps: [],
+          recommendation: 'skip',
+          excludedReason: `Pay is not listed, so JobLoop cannot confirm it meets your ₹${minPay.toLocaleString('en-IN')}/month minimum.`,
+        };
+      }
+    } else if (pay.min < minPay) {
+      return {
+        score: 0,
+        scoreSource: 'local',
+        matchedSkills: [],
+        missingSkills: [],
+        reasons: [],
+        gaps: [],
+        recommendation: 'skip',
+        excludedReason: `Pay is below your ₹${minPay.toLocaleString('en-IN')}/month minimum (listed as about ₹${pay.min.toLocaleString('en-IN')}–₹${pay.max.toLocaleString('en-IN')} per month).`,
+      };
+    }
   }
 
   // Title relevance (35 points).
@@ -204,6 +251,18 @@ export function scoreJob(job: JobRecord, ctx: ScoreContext): ScoreInput {
     };
   }
   const asked: ExperienceRange | null = parseExperienceRequirement(`${job.title}\n${job.tags.join(' ')}\n${job.description}`);
+  if (maxAsked !== null && maxAsked !== undefined && asked && asked.min > maxAsked) {
+    return {
+      score: 0,
+      scoreSource: 'local',
+      matchedSkills: [],
+      missingSkills: [],
+      reasons: [],
+      gaps: [],
+      recommendation: 'skip',
+      excludedReason: `Posting asks for ${asked.max ? `${asked.min}–${asked.max}` : `${asked.min}+`} years of experience, above your ${maxAsked}-year limit.`,
+    };
+  }
   if (asked && asked.max !== 0 && myYears !== null && asked.min > myYears + 1) {
     return {
       score: 0,
@@ -256,6 +315,11 @@ export function scoreJob(job: JobRecord, ctx: ScoreContext): ScoreInput {
   if (seniorScore >= 9) reasons.push(`Seniority looks aligned (${jobRank.label}).`);
   if (asked) {
     reasons.push(`Posting asks for ${asked.max ? `${asked.min}–${asked.max}` : `${asked.min}+`} years of experience; your profile shows ${myYears ?? '?'} years.`);
+  } else if (maxAsked !== null && maxAsked !== undefined) {
+    reasons.push('No experience requirement is stated, so your profile is not blocked.');
+  }
+  if (pay) {
+    reasons.push(`Pay is listed at about ₹${pay.min.toLocaleString('en-IN')}–₹${pay.max.toLocaleString('en-IN')} per month.`);
   }
 
   // Freshness (5 points) and stale penalty.
@@ -424,6 +488,11 @@ export function buildDemoContext(): ScoreContext {
     maxAgeDays: 45,
     excludeCompanies: [],
     excludeKeywords: [],
+    maxExperienceYears: null,
+    includeInternships: true,
+    minMonthlySalary: 0,
+    requireKnownSalary: true,
+    topMatches: 6,
   };
   const resumeText =
     'Ananya Sharma — Senior Frontend Engineer with 5 years of experience. Skills: React, TypeScript, Next.js, Node.js, GraphQL, PostgreSQL, AWS, Docker, Figma, Design Systems, Jest, CI/CD. Built accessible design systems and customer-facing dashboards.';
