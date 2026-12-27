@@ -93,6 +93,29 @@ function extractEducation(text: string): string | null {
   return `${labels.join(' / ')} ${preferred ? 'preferred' : 'asked'}`;
 }
 
+/**
+ * Read a degree or college bar that a posting asks for or prefers (MBA, PGDM, tier-1 college, IIM/IIT/NIT).
+ * Returns a short label, or null when the posting does not set such a bar. Bare skill lists and
+ * "similar jobs" text do not count; the mention must sit with qualification wording.
+ */
+export function educationBar(text: string): string | null {
+  if (!text) return null;
+  const t = text.replace(/\s+/g, ' ');
+  const ctx = /\b(?:preferred?|prefer|preferably|required|requirement|must|degree|from|institute|institution|college|university|qualification|background|equivalent|graduates?|holder|plus|good to have|desired)\b/i;
+  const nearCtx = (index: number) => ctx.test(t.slice(Math.max(0, index - 90), Math.min(t.length, index + 90)));
+  for (const m of t.matchAll(/\b(?:MBA|PGDM)\b/gi)) {
+    if (nearCtx(m.index ?? 0)) return m[0].toUpperCase();
+  }
+  for (const m of t.matchAll(/\b(?:tier[- ]?1|tier one|top[- ]tier|premier)\s+(?:college|institute|institution|university|engineering|school|b[- ]?school)\b/gi)) {
+    return 'tier-1 college';
+  }
+  for (const m of t.matchAll(/\b(?:IITs?|IIMs?|NITs?|IIITs?|BITS)\b/g)) {
+    const w = t.slice(Math.max(0, m.index - 70), Math.min(t.length, (m.index ?? 0) + 70));
+    if (/\b(?:from|preferred?|preferably|degree|graduates?\s+of|passout|passouts?)\b/i.test(w)) return m[0].replace(/s$/, '');
+  }
+  return null;
+}
+
 const SALARY_PATTERNS: RegExp[] = [
   // "₹ 8,00,000 - 10,00,000", "Rs. 6-8 LPA", "INR 12,00,000 per annum"
   /(?:₹|Rs\.?|INR)\s*\d[\d,]*(?:\.\d+)?\s*(?:-|–|—|to)\s*(?:₹|Rs\.?|INR)?\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:\/year|\/annum|per annum|p\.?a\.?|LPA|lakhs?|lacs?))?/i,

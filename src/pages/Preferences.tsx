@@ -221,7 +221,15 @@ export default function Preferences({ settings, toast, refresh }: Props) {
             </div>
             <div>
               <span>Top matches shown</span>
-              <strong>{prefs.topMatches}</strong>
+              <strong>{prefs.topMatches} (sorted by score)</strong>
+            </div>
+            <div>
+              <span>Hidden education bar</span>
+              <strong>Roles that ask for MBA or a top-tier college</strong>
+            </div>
+            <div>
+              <span>Ranking rules</span>
+              <strong>Seed and Series A roles boosted. Founder's office and non-tech or consumer roles go last.</strong>
             </div>
             <div>
               <span>Skipped companies</span>

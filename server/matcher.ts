@@ -1,5 +1,5 @@
 import type { JobRecord, Preferences, Profile, Recommendation, Settings } from '../shared/types.js';
-import { parseExperienceRequirement, parseMonthlySalary, type ExperienceRange } from '../shared/checks.js';
+import { educationBar, parseExperienceRequirement, parseMonthlySalary, type ExperienceRange } from '../shared/checks.js';
 import { effectiveAi } from './ai.js';
 import type { ScoreInput } from './db.js';
 import { expandTitle, extractSkills, roleFamilies, words } from './skills.js';
@@ -187,6 +187,21 @@ export function scoreJob(job: JobRecord, ctx: ScoreContext): ScoreInput {
     };
   }
 
+  // Degree or college bar. Postings that ask for or prefer an MBA or a top-tier college are hidden.
+  const eduBar = educationBar(`${job.title}\n${job.description}`);
+  if (eduBar) {
+    return {
+      score: 0,
+      scoreSource: 'local',
+      matchedSkills: [],
+      missingSkills: [],
+      reasons: [],
+      gaps: [],
+      recommendation: 'skip',
+      excludedReason: `Posting asks for ${eduBar}. You asked to hide roles with an MBA or top-tier college bar.`,
+    };
+  }
+
   // Pay filter. Only stated pay counts; nothing is guessed.
   const pay = minPay > 0 ? parseMonthlySalary(job.salary || '', job.description || '') : null;
   if (minPay > 0) {
@@ -345,7 +360,31 @@ export function scoreJob(job: JobRecord, ctx: ScoreContext): ScoreInput {
   if (loc.reason) reasons.push(loc.reason);
   if (loc.gap) gaps.push(loc.gap);
 
-  const total = Math.round(clamp(titleScore + skillScore + seniorScore + loc.score + freshScore - stalePenalty, 0, 100));
+  // Seed and Series A postings get a small boost so early-stage startups rise in the list.
+  const fullText = `${job.title}\n${job.company}\n${job.tags.join(' ')}\n${job.description}`;
+  const earlyStage = /\b(?:pre[- ]?seed|seed[- ]?(?:stage|round|funded|funding)|series[- ]?a\b)/i.test(fullText);
+  let earlyBoost = 0;
+  if (earlyStage) {
+    earlyBoost = 6;
+    reasons.push('Posting mentions seed or Series A funding (early-stage startup).');
+  }
+  // Founder's office roles and non-tech or consumer companies go to the bottom of the list.
+  const shortText = `${job.title}\n${job.company}\n${job.tags.join(' ')}`;
+  const founderOffice = /\b(?:co[- ]?founder'?s?|founder'?s?|ceo'?s?)\s+office\b/i.test(`${job.title}\n${job.description}`);
+  const nonTechConsumer =
+    /\b(?:non[- ]?tech|consumer|d2c|b2c|fmcg|fashion|beauty|lifestyle|grocery|e-?commerce|retail|bank|banking|insurance|nbfc|manufacturing|pharma|telecom|logistics|real estate)\b/i.test(shortText) ||
+    /\b(?:non[- ]?tech|d2c|b2c|consumer\s+(?:brand|goods|products?|company|startup|app|internet|business)|fmcg|retail|e-?commerce)\b/i.test(job.description);
+  const demoted = founderOffice || nonTechConsumer;
+  let total = Math.round(clamp(titleScore + skillScore + seniorScore + loc.score + freshScore - stalePenalty + earlyBoost, 0, 100));
+  if (demoted && total >= prefs.minScore) {
+    // Keep the role but place it after every other match.
+    total = prefs.minScore;
+    gaps.push(
+      founderOffice
+        ? "Ranked last: founder's office role."
+        : 'Ranked last: non-tech or consumer company role.',
+    );
+  }
   let recommendation: Recommendation;
   if (total >= 80) recommendation = 'strong';
   else if (total >= prefs.minScore) recommendation = 'good';

@@ -14,7 +14,7 @@ import { extractSkills } from '../server/skills.js';
 import { inferYearsExperience } from '../server/resume.js';
 import { answerExperienceQuestion } from '../server/apply/browser.js';
 import { scoreJob, type ScoreContext } from '../server/matcher.js';
-import { parseExperienceRequirement, parseMonthlySalary } from '../shared/checks.js';
+import { educationBar, parseExperienceRequirement, parseMonthlySalary } from '../shared/checks.js';
 import { extractJobLinks, humanizeSlug, parseAtsHints, postingsFromHtml } from '../server/jobpage.js';
 import type { JobRecord, Preferences, Profile } from '../shared/types.js';
 import { DEFAULT_PREFERENCES, DEFAULT_PROFILE } from '../shared/types.js';
@@ -178,6 +178,15 @@ test('scoreJob keeps a remote role when remote only is requested', () => {
   assert.ok(result.score >= 62);
 });
 
+test('educationBar reads MBA and tier-1 college bars, not bare skill lists', () => {
+  assert.equal(educationBar('Qualification: MBA from a reputable institute.'), 'MBA');
+  assert.equal(educationBar('MBA preferred.'), 'MBA');
+  assert.equal(educationBar("Education: Bachelor's degree from a Tier 1 institution."), 'tier-1 college');
+  assert.equal(educationBar('Graduate from IIT or NIT preferred.'), 'IIT');
+  assert.equal(educationBar('Skills: Market Research, Project Management, MBA, Data Science.'), null);
+  assert.equal(educationBar('Product Manager role. 1-2 years of experience.'), null);
+});
+
 test('parseExperienceRequirement keeps a stated range over its upper single-year match', () => {
   assert.deepEqual(parseExperienceRequirement('Product Manager role. 2-5 years of experience.'), {
     min: 2,
@@ -316,6 +325,52 @@ test('scoreJob keeps India roles and fully remote roles from any country', () =>
   assert.equal(remoteIntern.excludedReason, null);
   assert.notEqual(remoteIntern.recommendation, 'skip');
   assert.ok(remoteIntern.gaps.some((g) => /accepts candidates in India/.test(g)));
+});
+
+test('scoreJob hides MBA and tier-1 college bars, boosts seed roles and demotes founder office roles', () => {
+  const pmPrefs: Preferences = {
+    ...prefs,
+    titles: ['Product Manager', 'Associate Product Manager'],
+    locations: [],
+    minScore: 70,
+    maxExperienceYears: 2,
+    includeInternships: true,
+    minMonthlySalary: 0,
+    requireKnownSalary: true,
+  };
+  const base = job({
+    title: 'Product Manager',
+    location: 'Bengaluru, India',
+    workplace: 'onsite',
+    salary: '₹10L - ₹15L / yr',
+    description:
+      'Product Manager role. 1-3 years of experience. Work with React, TypeScript, Node.js and AWS on product strategy, roadmaps and metrics. Salary ₹10L - ₹15L per year.',
+  });
+  const ok = scoreJob(base, { ...ctx, preferences: pmPrefs });
+  assert.notEqual(ok.recommendation, 'skip');
+
+  const mba = scoreJob(job({ ...base, description: `${base.description} Qualification: MBA preferred.` }), { ...ctx, preferences: pmPrefs });
+  assert.equal(mba.recommendation, 'skip');
+  assert.match(mba.excludedReason ?? '', /MBA/);
+
+  const tier1 = scoreJob(job({ ...base, description: `${base.description} Bachelor's degree from a Tier 1 college preferred.` }), { ...ctx, preferences: pmPrefs });
+  assert.equal(tier1.recommendation, 'skip');
+  assert.match(tier1.excludedReason ?? '', /tier-1 college/);
+
+  const seed = scoreJob(job({ ...base, description: `${base.description} We are a seed-stage startup backed by top angels.` }), { ...ctx, preferences: pmPrefs });
+  assert.notEqual(seed.recommendation, 'skip');
+  assert.ok(seed.score >= ok.score);
+  assert.ok(seed.reasons.some((r) => /seed or Series A/.test(r)));
+
+  const founder = scoreJob(job({ ...base, title: "Founder's Office - Associate Product Manager" }), { ...ctx, preferences: pmPrefs });
+  assert.notEqual(founder.recommendation, 'skip');
+  assert.equal(founder.score, 70);
+  assert.ok(founder.gaps.some((g) => /Ranked last/.test(g)));
+
+  const d2c = scoreJob(job({ ...base, description: `${base.description} We are a D2C consumer brand.` }), { ...ctx, preferences: pmPrefs });
+  assert.notEqual(d2c.recommendation, 'skip');
+  assert.equal(d2c.score, 70);
+  assert.ok(d2c.gaps.some((g) => /Ranked last/.test(g)));
 });
 
 test('postingsFromHtml reads schema.org JobPosting blocks, including @graph', () => {

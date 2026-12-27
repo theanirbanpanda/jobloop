@@ -1738,6 +1738,10 @@ async function fetchWebDiscovery(settings: Settings): Promise<RawJob[]> {
     for (const title of titles) {
       queries.push(`"${title}" India careers apply -site:linkedin.com -site:naukri.com -site:indeed.com -site:foundit.in -site:glassdoor.co.in -site:shine.com -site:instahyre.com -site:internshala.com -site:cutshort.io -site:apna.co`);
     }
+    // Look for early-stage startup roles as well.
+    if (titles[0]) {
+      queries.push(`"${titles[0]}" India startup "seed stage" OR "Series A" careers apply -site:linkedin.com -site:naukri.com -site:indeed.com`);
+    }
   }
   if (settings.sources.indeed && titles[0]) {
     queries.push(`site:in.indeed.com/viewjob "${titles[0]}" India`);
