@@ -89,7 +89,23 @@ export function normalizeIncoming(body: unknown, current: Settings): Settings {
   if ('headless' in au) automation.headless = cleanBool(au.headless, cur.automation.headless);
 
   const sources = { ...cur.sources, adzuna: { ...cur.sources.adzuna } };
-  for (const key of ['linkedin', 'instahyre', 'internshala', 'shine', 'remotive', 'arbeitnow', 'remoteok', 'jobicy'] as const) {
+  for (const key of [
+    'linkedin',
+    'instahyre',
+    'internshala',
+    'shine',
+    'naukri',
+    'indeed',
+    'foundit',
+    'cutshort',
+    'apna',
+    'workable',
+    'websearch',
+    'remotive',
+    'arbeitnow',
+    'remoteok',
+    'jobicy',
+  ] as const) {
     if (key in so) sources[key] = cleanBool(so[key], cur.sources[key]);
   }
   if ('greenhouse' in so) {
@@ -100,6 +116,17 @@ export function normalizeIncoming(body: unknown, current: Settings): Settings {
   }
   if ('ashby' in so) {
     sources.ashby = cleanList(so.ashby, 30).map((s) => s.toLowerCase().replace(/[^a-z0-9_.-]/g, ''));
+  }
+  if ('smartrecruiters' in so) {
+    sources.smartrecruiters = cleanList(so.smartrecruiters, 30).map((s) => s.replace(/[^A-Za-z0-9_.-]/g, ''));
+  }
+  if ('workday' in so) {
+    sources.workday = cleanList(so.workday, 25)
+      .map((s) => s.toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, ''))
+      .filter((s) => /^[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com\/[a-z0-9-]+\/[a-z0-9_-]+$/.test(s));
+  }
+  if ('careers' in so) {
+    sources.careers = cleanList(so.careers, 25).filter((s) => /^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}/i.test(s));
   }
   if ('enabled' in az) sources.adzuna.enabled = cleanBool(az.enabled, cur.sources.adzuna.enabled);
   if ('appId' in az) sources.adzuna.appId = cleanString(az.appId, 80);

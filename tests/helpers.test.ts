@@ -14,6 +14,7 @@ import { extractSkills } from '../server/skills.js';
 import { inferYearsExperience } from '../server/resume.js';
 import { answerExperienceQuestion } from '../server/apply/browser.js';
 import { scoreJob, type ScoreContext } from '../server/matcher.js';
+import { extractJobLinks, humanizeSlug, parseAtsHints, postingsFromHtml } from '../server/jobpage.js';
 import type { JobRecord, Preferences, Profile } from '../shared/types.js';
 import { DEFAULT_PREFERENCES, DEFAULT_PROFILE } from '../shared/types.js';
 
@@ -207,4 +208,61 @@ test('scoreJob keeps India roles and drops roles outside India', () => {
   const euRemote = scoreJob(job({ location: 'Remote - Europe', workplace: 'remote' }), ctx);
   assert.equal(euRemote.recommendation, 'skip');
   assert.match(euRemote.excludedReason ?? '', /India/);
+});
+
+test('postingsFromHtml reads schema.org JobPosting blocks, including @graph', () => {
+  const html = `
+    <html><head><script type="application/ld+json">
+    {"@context":"https://schema.org","@graph":[{"@type":"JobPosting","title":"Product Manager",
+    "hiringOrganization":{"@type":"Organization","name":"Acme Labs"},
+    "jobLocation":{"@type":"Place","address":{"addressLocality":"Pune","addressRegion":"Maharashtra","addressCountry":"IN"}},
+    "employmentType":"FULL_TIME","datePosted":"2026-12-20","description":"<p>Build &amp; ship products.</p>",
+    "skills":["Roadmaps","SQL"],"baseSalary":{"currency":"INR","value":{"minValue":2000000,"maxValue":3000000,"unitText":"YEAR"}}}]}
+    </script></head><body></body></html>`;
+  const postings = postingsFromHtml(html, 'https://acme.example/jobs/1', 'careers', 'Careers');
+  assert.equal(postings.length, 1);
+  assert.equal(postings[0].title, 'Product Manager');
+  assert.equal(postings[0].company, 'Acme Labs');
+  assert.match(postings[0].location, /Pune/);
+  assert.match(postings[0].location, /India/);
+  assert.equal(postings[0].salary, 'INR 2,000,000–3,000,000');
+  assert.match(postings[0].description, /Build & ship products/);
+  assert.ok(postings[0].tags.includes('Roadmaps'));
+  assert.equal(postings[0].postedAt, '2026-12-20T00:00:00.000Z');
+});
+
+test('parseAtsHints finds applicant system boards linked from a career page', () => {
+  const html = `
+    <a href="https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/1">Jobs</a>
+    <a href="https://jobs.lever.co/paytm/abc">Lever</a>
+    <a href="https://jobs.ashbyhq.com/bolna">Ashby</a>
+    <a href="https://careers.smartrecruiters.com/Freshworks">SR</a>
+    <a href="https://apply.workable.com/acme/">Workable</a>
+    <a href="https://salesforce.wd12.myworkdayjobs.com/salesforce/External_Career_Site">Workday</a>`;
+  const hints = parseAtsHints(html);
+  assert.deepEqual(hints.greenhouse, ['razorpaysoftwareprivatelimited']);
+  assert.deepEqual(hints.lever, ['paytm']);
+  assert.deepEqual(hints.ashby, ['bolna']);
+  assert.deepEqual(hints.smartrecruiters, ['Freshworks']);
+  assert.deepEqual(hints.workable, ['acme']);
+  assert.deepEqual(hints.workday, ['salesforce.wd12.myworkdayjobs.com/salesforce/External_Career_Site']);
+});
+
+test('extractJobLinks keeps same-site job pages and skips navigation links', () => {
+  const html = `
+    <a href="/careers/product-manager-pune-123">Product Manager</a>
+    <a href="https://www.acme.example/jobs/software-engineer-456">Engineer</a>
+    <a href="https://other.example/jobs/product-manager-789">Other site</a>
+    <a href="/about">About</a>
+    <a href="#top">Top</a>`;
+  const links = extractJobLinks(html, 'https://acme.example/careers/');
+  assert.deepEqual(links.sort(), [
+    'https://acme.example/careers/product-manager-pune-123',
+    'https://www.acme.example/jobs/software-engineer-456',
+  ]);
+});
+
+test('humanizeSlug turns a job URL slug into a readable title', () => {
+  assert.equal(humanizeSlug('associate-product-manager-flights'), 'Associate Product Manager Flights');
+  assert.equal(humanizeSlug('ai-product-manager'), 'AI Product Manager');
 });

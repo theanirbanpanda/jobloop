@@ -32,11 +32,32 @@ const REMOTE_OPTIONS: { value: Prefs['remote']; label: string }[] = [
   { value: 'onsite', label: 'On-site' },
 ];
 
-const BOARD_LABELS: { key: 'linkedin' | 'instahyre' | 'internshala' | 'shine'; label: string }[] = [
+const BOARD_LABELS: {
+  key:
+    | 'linkedin'
+    | 'instahyre'
+    | 'internshala'
+    | 'shine'
+    | 'naukri'
+    | 'foundit'
+    | 'cutshort'
+    | 'apna'
+    | 'workable'
+    | 'indeed'
+    | 'websearch';
+  label: string;
+}[] = [
   { key: 'linkedin', label: 'LinkedIn Jobs' },
+  { key: 'naukri', label: 'Naukri' },
+  { key: 'indeed', label: 'Indeed (via web search)' },
+  { key: 'foundit', label: 'Foundit (Monster India)' },
   { key: 'instahyre', label: 'Instahyre' },
   { key: 'internshala', label: 'Internshala' },
   { key: 'shine', label: 'Shine' },
+  { key: 'cutshort', label: 'Cutshort' },
+  { key: 'apna', label: 'Apna' },
+  { key: 'workable', label: 'Workable' },
+  { key: 'websearch', label: 'Web search (company career sites)' },
 ];
 
 interface Props {
@@ -50,6 +71,7 @@ export default function Preferences({ settings, toast, refresh }: Props) {
   const [dirty, setDirty] = useState(false);
   const [resumes, setResumes] = useState<ResumeRecord[]>([]);
   const [loadingResumes, setLoadingResumes] = useState(true);
+  const [jobUrl, setJobUrl] = useState('');
 
   useEffect(() => {
     if (!dirty) setForm(settings);
@@ -71,6 +93,10 @@ export default function Preferences({ settings, toast, refresh }: Props) {
     setForm((f) => ({ ...f, profile: { ...f.profile, ...patch } }));
     setDirty(true);
   };
+  const setSources = (patch: Partial<PublicSettings['sources']>) => {
+    setForm((f) => ({ ...f, sources: { ...f.sources, ...patch } }));
+    setDirty(true);
+  };
 
   const save = () => {
     if (!form.preferences.titles.length) {
@@ -86,6 +112,11 @@ export default function Preferences({ settings, toast, refresh }: Props) {
         relevantYears: form.profile.relevantYears,
       },
       preferences: form.preferences,
+      sources: {
+        smartrecruiters: form.sources.smartrecruiters,
+        workday: form.sources.workday,
+        careers: form.sources.careers,
+      },
     };
     const url = showcase.preferencesUrl(payload);
     if (!url) {
@@ -105,11 +136,34 @@ export default function Preferences({ settings, toast, refresh }: Props) {
     toast('GitHub opened in a new tab. Drag your resume file into the description box, then click "Create new issue".', 'info');
   };
 
+  const addJob = () => {
+    const url = jobUrl.trim();
+    if (!/^https?:\/\/[^\s]+$/i.test(url)) {
+      toast('Paste a full job link starting with https://', 'error');
+      return;
+    }
+    const target = showcase.jobUrlIssue(url);
+    if (!target) {
+      toast('This hosted page has no GitHub repository link. Adding a job is not available.', 'error');
+      return;
+    }
+    window.open(target, '_blank', 'noopener');
+    setJobUrl('');
+    toast('GitHub opened in a new tab. Click "Create new issue". JobLoop fetches, scores and adds the job in about 2 minutes.', 'info');
+  };
+
   const activeResume = resumes.find((r) => r.active) ?? null;
   const prefs = form.preferences;
   const p = form.profile;
   const boards = BOARD_LABELS.filter((b) => settings.sources[b.key]).map((b) => b.label);
-  const companies = [...settings.sources.greenhouse, ...settings.sources.lever, ...settings.sources.ashby];
+  const companies = [
+    ...settings.sources.greenhouse,
+    ...settings.sources.lever,
+    ...settings.sources.ashby,
+    ...settings.sources.smartrecruiters,
+    ...settings.sources.workday.map((w) => w.split('/')[1] || w),
+  ];
+  const careerPages = settings.sources.careers;
 
   return (
     <div className="page">
@@ -158,6 +212,10 @@ export default function Preferences({ settings, toast, refresh }: Props) {
             <div>
               <span>Company boards</span>
               <strong>{companies.length ? companies.join(', ') : 'None'}</strong>
+            </div>
+            <div>
+              <span>Company career pages watched</span>
+              <strong>{careerPages.length ? careerPages.join(', ') : 'None'}</strong>
             </div>
             <div>
               <span>Experience used</span>
@@ -310,6 +368,74 @@ export default function Preferences({ settings, toast, refresh }: Props) {
               Save opens GitHub with the new values. Click "Create new issue" there. The site updates in about 2 minutes.
             </span>
           </div>
+        </section>
+
+        <section className="card">
+          <div className="card-head">
+            <h3 className="card-title">More company sources</h3>
+          </div>
+          <p className="muted small">
+            JobLoop scans these company career pages and follows the applicant system links it finds on them. Add a
+            company page to watch that employer even when it is not on a job board.
+          </p>
+          <div className="form-grid">
+            <Field
+              label="Company career pages to watch"
+              hint="Full page links, e.g. https://company.com/careers. Press Enter after each link."
+              wide
+            >
+              <TagInput
+                value={form.sources.careers}
+                onChange={(v) => setSources({ careers: v })}
+                placeholder="https://company.com/careers"
+              />
+            </Field>
+            <Field
+              label="SmartRecruiters companies"
+              hint="Company names from careers.smartrecruiters.com links, e.g. Freshworks."
+              wide
+            >
+              <TagInput
+                value={form.sources.smartrecruiters}
+                onChange={(v) => setSources({ smartrecruiters: v })}
+                placeholder="Freshworks"
+              />
+            </Field>
+            <Field
+              label="Workday boards"
+              hint="Host/tenant/site, e.g. salesforce.wd12.myworkdayjobs.com/salesforce/External_Career_Site"
+              wide
+            >
+              <TagInput
+                value={form.sources.workday}
+                onChange={(v) => setSources({ workday: v })}
+                placeholder="company.wd1.myworkdayjobs.com/company/Careers"
+              />
+            </Field>
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="card-head">
+            <h3 className="card-title">Add a job link</h3>
+          </div>
+          <p className="muted small">
+            Found a job on a Naukri, Indeed, company site or any other page? Paste the direct job link. JobLoop fetches
+            the posting, scores it against your resume and adds it to Matches.
+          </p>
+          <div className="row">
+            <input
+              className="input"
+              value={jobUrl}
+              onChange={(e) => setJobUrl(e.target.value)}
+              placeholder="https://... job posting link"
+              style={{ maxWidth: 520 }}
+            />
+            <button className="btn btn-outline" onClick={addJob}>
+              <ExternalLink size={14} /> Add job link
+            </button>
+          </div>
+          <p className="hint">Opens GitHub with the link filled in. Click "Create new issue"; the site updates in about 2 minutes.</p>
         </section>
 
         {showcase.repoUrl ? (

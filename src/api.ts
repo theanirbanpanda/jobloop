@@ -70,6 +70,12 @@ export const showcase = {
     'upload-resume',
     'Drag your resume file (PDF, DOCX or TXT) into this box, then click "Create new issue".\nDo not remove the marker below.\n\n<!-- jobloop:resume -->\n',
   ),
+  jobUrlIssue: (url: string): string =>
+    issueUrl(
+      'Add a job link to JobLoop',
+      'add-job',
+      `Add this job to JobLoop:\n\n${url}\n\n<!-- jobloop:job-url -->\n\nClick "Create new issue" below. JobLoop fetches the posting, scores it and updates the site.`,
+    ),
 };
 
 async function request<T>(path: string, opts: { method?: string; body?: unknown; form?: FormData } = {}): Promise<T> {

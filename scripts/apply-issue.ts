@@ -6,10 +6,14 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { RESUME_DIR, addResume, getSettings, saveSettings } from '../server/db.js';
+import { RESUME_DIR, addLog, addResume, getActiveResume, getSettings, saveSettings, upsertJob } from '../server/db.js';
+import { fetchJobByUrl } from '../server/connectors.js';
+import { scoreJob } from '../server/matcher.js';
 import { extractResumeText, inferYearsExperience } from '../server/resume.js';
 import { normalizeIncoming } from '../server/settings.js';
 import { extractSkills } from '../server/skills.js';
+import { nowIso, truncate } from '../server/util.js';
+import type { JobRecord } from '../shared/types.js';
 
 const issueNumber = process.env.ISSUE_NUMBER || '';
 const repo = process.env.GITHUB_REPOSITORY || '';
@@ -40,7 +44,11 @@ function parsePreferences(text: string): unknown {
 }
 
 function applyPreferences(): void {
-  const payload = parsePreferences(body) as { profile?: Record<string, unknown>; preferences?: Record<string, unknown> };
+  const payload = parsePreferences(body) as {
+    profile?: Record<string, unknown>;
+    preferences?: Record<string, unknown>;
+    sources?: Record<string, unknown>;
+  };
   const current = getSettings();
   const next = normalizeIncoming(payload, current);
   if (!next.preferences.titles.length) throw new Error('Add at least one target role.');
@@ -58,6 +66,9 @@ function applyPreferences(): void {
       `- Max job age: ${prefs.maxAgeDays} days`,
       `- Skipped companies: ${prefs.excludeCompanies.length ? prefs.excludeCompanies.join(', ') : 'none'}`,
       `- Skipped words: ${prefs.excludeKeywords.length ? prefs.excludeKeywords.join(', ') : 'none'}`,
+      `- Company career pages: ${next.sources.careers.length}`,
+      `- SmartRecruiters companies: ${next.sources.smartrecruiters.join(', ') || 'none'}`,
+      `- Workday boards: ${next.sources.workday.length}`,
     ].join('\n'),
     true,
   );
@@ -150,8 +161,97 @@ async function applyResume(): Promise<void> {
   console.log(`Resume saved from issue (${skills.length} skills).`);
 }
 
+async function applyJobLink(): Promise<void> {
+  const marked = body.match(/<!--\s*jobloop:job-url\s*-->[\s\S]*?(https?:\/\/[^\s)]+)/);
+  const direct = body.match(/https?:\/\/[^\s)]+/);
+  const url = (marked?.[1] || direct?.[0] || '').replace(/[.,;]+$/, '');
+  if (!url) throw new Error('No job link was found in the issue.');
+  const job = await fetchJobByUrl(url);
+  const settings = getSettings();
+  const resume = getActiveResume();
+  if (!resume) throw new Error('Upload a resume before adding a job.');
+  const resumeSkills = resume.skills.length ? resume.skills : extractSkills(resume.text);
+  const skeleton: JobRecord = {
+    id: 0,
+    fingerprint: `${job.source}:${job.externalId}`,
+    source: job.source,
+    externalId: job.externalId,
+    url: job.url,
+    applyUrl: job.applyUrl,
+    ats: job.ats,
+    title: job.title,
+    company: job.company || 'Unknown company',
+    location: job.location,
+    workplace: job.workplace,
+    employmentType: job.employmentType,
+    salary: job.salary,
+    description: job.description,
+    tags: job.tags,
+    postedAt: job.postedAt,
+    discoveredAt: nowIso(),
+    updatedAt: nowIso(),
+    score: 0,
+    scoreSource: 'local',
+    matchedSkills: [],
+    missingSkills: [],
+    reasons: [],
+    gaps: [],
+    recommendation: 'skip',
+    status: 'new',
+    excludedReason: null,
+    aiSummary: null,
+    coverLetter: null,
+    firstRunId: null,
+    lastRunId: null,
+  };
+  const scored = scoreJob(skeleton, {
+    resumeText: resume.text,
+    resumeSkills,
+    profile: settings.profile,
+    preferences: settings.preferences,
+  });
+  const saved = upsertJob(
+    {
+      fingerprint: skeleton.fingerprint,
+      source: job.source,
+      externalId: job.externalId,
+      url: job.url,
+      applyUrl: job.applyUrl,
+      ats: job.ats,
+      title: truncate(job.title, 240),
+      company: truncate(job.company || 'Unknown company', 160),
+      location: truncate(job.location, 160),
+      workplace: truncate(job.workplace, 60),
+      employmentType: truncate(job.employmentType, 80),
+      salary: truncate(job.salary, 140),
+      description: job.description.slice(0, 24000),
+      tags: job.tags.slice(0, 20).map((t) => truncate(t, 60)),
+      postedAt: job.postedAt,
+    },
+    scored,
+    null,
+  );
+  addLog(null, 'info', `Added from a site link: ${saved.job.title} at ${saved.job.company} (${saved.job.score}% match).`);
+  comment(
+    [
+      saved.fresh ? 'Job saved and added to Matches.' : 'Job updated in Matches.',
+      '',
+      `- Role: ${saved.job.title}`,
+      `- Company: ${saved.job.company}`,
+      `- Location: ${saved.job.location || 'not stated'}`,
+      `- Match score: ${saved.job.score}% (your bar is ${settings.preferences.minScore}%)`,
+      saved.job.excludedReason ? `- Note: ${saved.job.excludedReason}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    true,
+  );
+  console.log(`Job link saved: ${saved.job.title} at ${saved.job.company}.`);
+}
+
 try {
   if (label === 'upload-resume') await applyResume();
+  else if (label === 'add-job') await applyJobLink();
   else await applyPreferences();
 } catch (err) {
   const message = err instanceof Error ? err.message : String(err);

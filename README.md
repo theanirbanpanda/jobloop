@@ -50,7 +50,8 @@ https://theanirbanpanda.github.io/jobloop/
 - **How it runs:** a fresh Ubuntu runner with Node runs `scripts/run-agent.ts`. The workflow restores the ledger from the `state` branch before the run, saves it back after the run, builds the static UI and deploys it to GitHub Pages.
 - **Manual search:** press **Search jobs now** on the site at any time. It opens a prefilled GitHub issue with the `run-agent` label. Submit the issue and the workflow starts; the issue closes when the run ends, and the site shows the new results in about 5 minutes. You can also use **Actions → JobLoop agent → Run workflow**.
 - **Pause switch:** press **Pause automatic runs** in the site banner. It opens an issue with the `pause-agent` label; submit it and scheduled runs stop. Press **Resume automatic runs** to start them again. The search button still works while paused. The workflow stores this switch in issues with the labels `pause-agent`, `resume-agent` and `agent-paused`.
-- **Preferences page:** the **Preferences** item in the sidebar shows every value the agent searches with: target roles, cities, work arrangement, minimum score, per-run draft limit, job age limit, exclusions, sources, experience and resume skills. Change any value there and press **Save preferences**. It opens a GitHub issue with the `update-preferences` label; submit it and the workflow saves the values and updates the site in about 2 minutes. The same page has an **Upload resume** button: it opens a GitHub issue with the `upload-resume` label; drag a PDF, DOCX or TXT file into the issue box and submit. JobLoop extracts the text, updates the active resume and uses it for scoring and cover letters.
+- **Preferences page:** the **Preferences** item in the sidebar shows every value the agent searches with: target roles, cities, work arrangement, minimum score, per-run draft limit, job age limit, exclusions, sources, company career pages, experience and resume skills. Change any value there and press **Save preferences**. It opens a GitHub issue with the `update-preferences` label; submit it and the workflow saves the values and updates the site in about 2 minutes. The same page has an **Upload resume** button: it opens a GitHub issue with the `upload-resume` label; drag a PDF, DOCX or TXT file into the issue box and submit. JobLoop extracts the text, updates the active resume and uses it for scoring and cover letters.
+- **Add a job link:** paste any job posting link on the **Preferences** page and press **Add job link**. It opens an issue with the `add-job` label. JobLoop fetches that posting (JSON-LD, Greenhouse, Lever, Ashby, SmartRecruiters, Workday or the page itself), scores it against your resume and adds it to Matches. Use this for a job that a recruiter sent you or one that a board hides from automated search.
 - **Read-only elsewhere:** matches, prepared applications, runs and logs are shown as a snapshot. Approving, applying and skipping stay in the local app.
 - **Showcase profile:** `config/showcase.json` holds the starting profile and resume that the hosted agent uses. Contact details are blank on purpose. Do not put a real phone number, email address or private resume there: the repository and the Pages site are public.
 - **No automatic submission:** the agent never sends applications, local or hosted. It prepares drafts for your review.
@@ -68,7 +69,7 @@ Hosted-build files: `.github/workflows/agent.yml`, `config/showcase.json`, `scri
 
 ### Labels used by the site buttons
 
-`run-agent`, `pause-agent`, `resume-agent`, `agent-paused`, `update-preferences`, `upload-resume`. The workflow creates any that are missing.
+`run-agent`, `pause-agent`, `resume-agent`, `agent-paused`, `update-preferences`, `upload-resume`, `add-job`. The workflow creates any that are missing.
 
 To try the hosted build locally:
 
@@ -80,13 +81,16 @@ npm run export:static
 
 ## What the agent does in one run
 
-1. Fetches jobs from Indian job boards by default: **LinkedIn Jobs**, **Instahyre**, **Internshala** and **Shine**, plus Indian company boards on Greenhouse (groww, slice), Lever (meesho, zeta, cred) and Ashby (atlan, navi). JobLoop is built for India: it keeps roles located in India and remote roles open worldwide, and drops everything else. The global remote feeds (Remotive, Arbeitnow, Remote OK, Jobicy) are off by default.
-2. Expands short titles (APM → Associate Product Manager) for every search. Opens the full posting on LinkedIn and Shine for the most relevant cards, so the score uses the real description and experience line.
+1. Fetches jobs from Indian job boards by default: **LinkedIn Jobs**, **Naukri**, **Indeed** (through web search), **Foundit**, **Instahyre**, **Internshala**, **Shine**, **Cutshort**, **Apna** and **Workable**. It also scans company career sites: Greenhouse (groww, slice, Razorpay), Lever (meesho, zeta, cred, Paytm), Ashby (atlan, navi, bolna), SmartRecruiters (Freshworks, Bosch), Workday (Salesforce) and the career pages listed in settings (Razorpay, Freshworks, Paytm, PhonePe). For each career page it follows links to applicant systems it finds and reads schema.org JobPosting data from the page. A headless browser also runs web searches (Yahoo, then Brave) for company career pages and Indeed postings. JobLoop is built for India: it keeps roles located in India and remote roles open worldwide, and drops everything else. The global remote feeds (Remotive, Arbeitnow, Remote OK, Jobicy) are off by default.
+   - **Naukri:** JobLoop reads Naukri's public sitemaps. The job pages do not show their description to automated clients, so Naukri cards use the title, company, location and experience range from the job link. Open the card to read the full posting.
+   - **Indeed:** Indeed blocks direct automated access, so JobLoop finds Indeed postings through web search results only. Results vary with the search engine.
+   - **Limits:** search engines can rate-limit automated queries. When that happens the run uses the other sources. For a specific hidden posting, use **Add a job link**.
+2. Expands short titles (APM → Associate Product Manager) for every search. Opens the full posting on LinkedIn and Shine for the most relevant cards; other sources use the description from their API or job page, so the score uses the real description and experience line.
 3. Filters by title, location, work arrangement, excluded companies and excluded keywords. It also drops roles that ask for more years than you have (more than your total experience + 1 year) and, if you are switching fields (relevant experience under 2 years), senior, lead and head roles.
 4. Merges the same role posted on several sites (same company, similar title, same city) and keeps one copy with the best score.
 5. Scores the rest against your resume (0–100). Thin postings with very little text cannot score high on one keyword alone.
 6. Stores relevant roles with the reasons for the score and the gaps it found.
-7. Prepares application drafts for roles at or above your minimum score on supported forms, up to your per-run limit. Each draft waits for your OK. JobLoop never sends anything by itself. Portal roles (LinkedIn, Instahyre, Internshala, Shine) are never queued: open them from Matches and press **Mark applied** after you submit.
+7. Prepares application drafts for roles at or above your minimum score on supported forms, up to your per-run limit. Each draft waits for your OK. JobLoop never sends anything by itself. Portal roles (LinkedIn, Naukri, Indeed, Foundit, Instahyre, Internshala, Shine, Cutshort, Apna, Workable and company career pages outside Greenhouse, Lever and Ashby) are never queued: open them from Matches and press **Mark applied** after you submit.
 8. When you approve a draft, JobLoop opens a real Chromium browser, fills the form with your profile and resume, answers standard questions, uses the cover letter and submits. You can also open the job page and apply by hand.
 9. Checks for a confirmation, then saves the status, confirmation text, confirmation link and a screenshot to the application record. If anything is unclear, it stops and marks the item **Needs review**.
 10. Writes a log for every step. One run is processed at a time; a second request is refused until the first finishes.
@@ -99,7 +103,7 @@ npm run export:static
 | Lever (`jobs.lever.co`) | Yes | Standard fields, resume upload, links, custom questions. |
 | Ashby (`jobs.ashbyhq.com`) | Yes | Standard fields, resume upload, cover letter, yes/no and custom questions. |
 | Any other company site | No | Shown as **Company site**. Open it, apply by hand, then press **Mark applied**. |
-| LinkedIn Jobs, Instahyre, Internshala, Shine | No | These portals need your login, so JobLoop finds and scores the roles. Open the job, apply on the portal, then press **Mark applied**. |
+| LinkedIn Jobs, Naukri, Indeed, Foundit, Instahyre, Internshala, Shine, Cutshort, Apna, Workable, SmartRecruiters, Workday | No | These portals need your login or use their own forms, so JobLoop finds and scores the roles. Open the job, apply on the portal, then press **Mark applied**. |
 
 Limits and safety rules:
 
@@ -114,7 +118,7 @@ Limits and safety rules:
 - **Profile & resume:** contact details used on forms, work authorization, notice period, expected salary, links. Upload a PDF, DOCX or TXT resume; earlier versions are kept.
 - **Job search:** target roles, locations, work arrangement, minimum match score, per-run draft limit, job age limit, excluded companies and keywords.
 - **Automation:** schedule time and time zone, hidden browser window, AI cover-letter tailoring. Automatic submission is removed.
-- **Sources (defaults, no screen needed):** Indian boards LinkedIn Jobs, Instahyre, Internshala and Shine are on. Global remote feeds are off. Greenhouse, Lever and Ashby company boards that hire in India are on; JobLoop can fill their forms after you approve a draft. Naukri and Google Jobs block automated access, so JobLoop does not fetch them. Adzuna (India) is optional and needs a free API key.
+- **Sources (defaults, no screen needed):** Indian boards LinkedIn Jobs, Naukri, Indeed (web search), Foundit, Instahyre, Internshala, Shine, Cutshort, Apna, Workable, the web search for company career pages, and company boards on Greenhouse, Lever, Ashby, SmartRecruiters and Workday are on by default. Company career pages to watch, SmartRecruiters companies and Workday boards can be edited on the hosted **Preferences** page. Naukri is read from its public sitemaps; Indeed is found through web search because it blocks direct automated access. Global remote feeds are off. Adzuna (India) is optional and needs a free API key.
 - **AI:** enable, set base URL, model and API key. The key is hidden after saving and stays on this computer. Use **Test connection** after saving.
 - **Answer bank:** questions and standard answers reused on every form. Answers you give on the Applications page are added here automatically.
 

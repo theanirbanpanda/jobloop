@@ -51,6 +51,13 @@ export interface SourceSettings {
   instahyre: boolean;
   internshala: boolean;
   shine: boolean;
+  naukri: boolean;
+  indeed: boolean;
+  foundit: boolean;
+  cutshort: boolean;
+  apna: boolean;
+  workable: boolean;
+  websearch: boolean;
   remotive: boolean;
   arbeitnow: boolean;
   remoteok: boolean;
@@ -58,6 +65,11 @@ export interface SourceSettings {
   greenhouse: string[];
   lever: string[];
   ashby: string[];
+  smartrecruiters: string[];
+  /** Workday boards as host/tenant/site, e.g. salesforce.wd12.myworkdayjobs.com/salesforce/External_Career_Site */
+  workday: string[];
+  /** Company career page URLs to scan for jobs and links to their applicant system. */
+  careers: string[];
   adzuna: {
     enabled: boolean;
     appId: string;
@@ -317,14 +329,29 @@ export const DEFAULT_SOURCES: SourceSettings = {
   instahyre: true,
   internshala: true,
   shine: true,
+  naukri: true,
+  indeed: true,
+  foundit: true,
+  cutshort: true,
+  apna: true,
+  workable: true,
+  websearch: true,
   remotive: false,
   arbeitnow: false,
   remoteok: false,
   jobicy: false,
   // Indian companies with public Greenhouse, Lever and Ashby boards. These forms can be auto-filled.
-  greenhouse: ['groww', 'slice'],
-  lever: ['meesho', 'zeta', 'cred'],
-  ashby: ['atlan', 'navi'],
+  greenhouse: ['groww', 'slice', 'razorpaysoftwareprivatelimited'],
+  lever: ['meesho', 'zeta', 'cred', 'paytm'],
+  ashby: ['atlan', 'navi', 'bolna'],
+  smartrecruiters: ['Freshworks', 'BoschGroup'],
+  workday: ['salesforce.wd12.myworkdayjobs.com/salesforce/External_Career_Site'],
+  careers: [
+    'https://razorpay.com/careers/',
+    'https://www.freshworks.com/company/careers/',
+    'https://paytm.com/careers/',
+    'https://www.phonepe.com/careers/job-openings/',
+  ],
   adzuna: {
     enabled: false,
     appId: '',
