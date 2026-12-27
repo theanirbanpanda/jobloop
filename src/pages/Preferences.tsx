@@ -308,7 +308,7 @@ export default function Preferences({ settings, toast, refresh }: Props) {
             <Field label="Target roles" hint="Press Enter or comma after each role." wide>
               <TagInput value={prefs.titles} onChange={(v) => setPrefs({ titles: v })} placeholder="e.g. Product Manager" suggestions={ROLE_SUGGESTIONS} />
             </Field>
-            <Field label="Preferred cities (optional)" hint="Leave empty for all of India. Remote roles open to India are always included." wide>
+            <Field label="Preferred cities (optional)" hint="Leave empty for all of India. Remote roles open to India and fully remote roles from other countries are always included." wide>
               <TagInput value={prefs.locations} onChange={(v) => setPrefs({ locations: v })} placeholder="e.g. Pune" suggestions={CITY_SUGGESTIONS} />
             </Field>
           </div>
@@ -410,12 +410,12 @@ export default function Preferences({ settings, toast, refresh }: Props) {
                 onChange={(e) => setPrefs({ minMonthlySalary: Number(e.target.value) })}
               />
             </Field>
-            <Field label="Top matches to show" hint="How many roles the Overview page lists.">
+            <Field label="Top matches to show" hint="Up to this many roles, sorted by match score. Roles below your minimum score are not shown. Max 30.">
               <input
                 className="input"
                 type="number"
                 min={1}
-                max={50}
+                max={30}
                 value={prefs.topMatches}
                 onChange={(e) => setPrefs({ topMatches: Number(e.target.value) })}
               />

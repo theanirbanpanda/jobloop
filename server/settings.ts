@@ -96,7 +96,7 @@ export function normalizeIncoming(body: unknown, current: Settings): Settings {
     preferences.requireKnownSalary = cleanBool(pr.requireKnownSalary, cur.preferences.requireKnownSalary);
   }
   if ('topMatches' in pr) {
-    preferences.topMatches = cleanNumber(pr.topMatches, cur.preferences.topMatches, 1, 50);
+    preferences.topMatches = cleanNumber(pr.topMatches, cur.preferences.topMatches, 1, 30);
   }
 
   const automation = { ...cur.automation };

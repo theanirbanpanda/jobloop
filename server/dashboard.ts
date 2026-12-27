@@ -80,7 +80,7 @@ export function buildDashboard(nextRunAt: string | null = null): DashboardData {
       status: 'new',
       minScore: settings.preferences.minScore,
       sort: 'score',
-      limit: Math.max(1, Math.min(50, settings.preferences.topMatches || 6)),
+      limit: Math.max(1, Math.min(30, settings.preferences.topMatches || 6)),
     }).jobs,
     recentApplications: recent,
     recentLogs: listRunLogs(null, 40),

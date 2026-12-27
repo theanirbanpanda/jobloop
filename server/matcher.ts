@@ -81,7 +81,7 @@ function normalizeLoc(s: string): string {
     .trim();
 }
 
-// JobLoop is built for India: keep roles located in India, plus remote roles that are open worldwide.
+// JobLoop is built for India: keep roles located in India, plus fully remote roles from anywhere.
 const INDIA_RE =
   /\b(india|indian|bengaluru|bangalore|mumbai|navi mumbai|pune|hyderabad|secunderabad|chennai|madras|delhi|new delhi|ncr|noida|greater noida|gurugram|gurgaon|faridabad|ghaziabad|kolkata|calcutta|ahmedabad|jaipur|kochi|cochin|ernakulam|thiruvananthapuram|trivandrum|indore|chandigarh|mohali|nagpur|surat|coimbatore|mysuru|mysore|vizag|visakhapatnam|bhubaneswar|lucknow|kanpur|gandhinagar|vadodara|dehradun|goa|panaji|bhopal|patna|ranchi|guwahati)\b/i;
 
@@ -93,10 +93,12 @@ function locationFit(job: JobRecord, prefs: Preferences): { score: number; exclu
   const workplace = job.workplace.toLowerCase();
   const descStart = job.title.toLowerCase();
   const locWork = `${loc} ${workplace}`;
-  const isRemote =
+  const remoteSignal =
     workplace === 'remote' ||
     /\b(remote|worldwide|anywhere|work from home|wfh)\b/.test(`${loc} ${descStart}`) ||
     ['remotive', 'remoteok', 'jobicy'].includes(job.source);
+  // Only fully remote roles pass. A hybrid role is not fully remote.
+  const isRemote = remoteSignal && !/\bhybrid\b/.test(locWork);
   const prefLocs = prefs.locations.map(normalizeLoc).filter(Boolean);
   const locMatch =
     prefLocs.length === 0 ||
@@ -108,26 +110,26 @@ function locationFit(job: JobRecord, prefs: Preferences): { score: number; exclu
   if (prefs.remote === 'onsite' && isRemote) {
     return { score: 0, excluded: 'Remote role, and you asked for on-site work.', reason: '' };
   }
-  // India-only rule.
+  // India rule: keep India roles and fully remote roles from any country. On-site or hybrid roles outside India are dropped.
   const inIndia = INDIA_RE.test(locWork);
-  if (!inIndia) {
-    if (!isRemote) {
-      return { score: 0, excluded: `Role is outside India (${job.location || 'location not stated'}). JobLoop only fetches India roles.`, reason: '' };
-    }
-    if (NON_INDIA_RE.test(locWork)) {
-      return { score: 0, excluded: `Remote role is limited to another region (${job.location || job.workplace}), not India.`, reason: '' };
-    }
+  if (!inIndia && !isRemote) {
+    return { score: 0, excluded: `Role is outside India and not fully remote (${job.location || 'location not stated'}).`, reason: '' };
   }
   if (prefs.remote === 'hybrid' && !isRemote && prefLocs.length > 0 && !locMatch) {
     return { score: 0, excluded: 'Location is outside your preferred cities.', reason: '' };
   }
   if (isRemote) {
-    return {
-      score: 15,
-      reason: inIndia
-        ? `Remote role open in India (${job.location || 'India'}).`
-        : 'Remote role open worldwide, so you can work from India.',
-    };
+    if (inIndia) {
+      return { score: 15, reason: `Remote role open in India (${job.location || 'India'}).` };
+    }
+    if (NON_INDIA_RE.test(locWork)) {
+      return {
+        score: 15,
+        reason: `Fully remote role listed for ${job.location || job.workplace}.`,
+        gap: `The posting lists ${job.location || job.workplace} as its location. Check that it accepts candidates in India.`,
+      };
+    }
+    return { score: 15, reason: 'Fully remote role open worldwide, so you can work from India.' };
   }
   if (prefLocs.length > 0 && locMatch) {
     return { score: 15, reason: `In India and matches your preferred city: ${job.location || job.workplace}.` };

@@ -376,7 +376,7 @@ export default function Settings({ settings, toast, refresh, onSaved }: Props) {
         </div>
         <p className="hint">
           JobLoop is made for India. It always answers “based in India” and “authorised to work in India” for you, and only
-          applies to roles located in India or remote roles open worldwide.
+          keeps roles located in India or fully remote roles from any country.
         </p>
       </section>
     </div>

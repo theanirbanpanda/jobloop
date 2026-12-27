@@ -279,16 +279,43 @@ test('answerExperienceQuestion uses total vs relevant years and threshold answer
   assert.equal(answerExperienceQuestion('Do you have experience with React?', p, ['Yes', 'No']), null);
 });
 
-test('scoreJob keeps India roles and drops roles outside India', () => {
+test('scoreJob keeps India roles and fully remote roles from any country', () => {
   assert.notEqual(scoreJob(job({ location: 'Bengaluru, India', workplace: 'onsite' }), ctx).recommendation, 'skip');
   assert.notEqual(scoreJob(job({ location: 'Remote (India)', workplace: 'remote' }), ctx).recommendation, 'skip');
   assert.notEqual(scoreJob(job({ location: 'Remote (Global)', workplace: 'remote' }), ctx).recommendation, 'skip');
   const usOnly = scoreJob(job({ location: 'San Francisco, CA', workplace: 'onsite' }), ctx);
   assert.equal(usOnly.recommendation, 'skip');
   assert.match(usOnly.excludedReason ?? '', /India/);
+  const usHybrid = scoreJob(job({ location: 'New York (Hybrid)', workplace: '' }), ctx);
+  assert.equal(usHybrid.recommendation, 'skip');
   const euRemote = scoreJob(job({ location: 'Remote - Europe', workplace: 'remote' }), ctx);
-  assert.equal(euRemote.recommendation, 'skip');
-  assert.match(euRemote.excludedReason ?? '', /India/);
+  assert.notEqual(euRemote.recommendation, 'skip');
+  assert.equal(euRemote.excludedReason, null);
+  assert.ok(euRemote.gaps.some((g) => /accepts candidates in India/.test(g)));
+  const remoteIntern = scoreJob(
+    job({
+      title: 'Product Management Intern',
+      location: 'United States',
+      workplace: 'Remote',
+      source: 'remotive',
+      description: 'Remote product internship. Work with product, design and engineering teams on user research, PRDs and roadmaps.',
+    }),
+    {
+      ...ctx,
+      preferences: {
+        ...prefs,
+        titles: ['Product Management Intern'],
+        locations: [],
+        maxExperienceYears: 2,
+        includeInternships: true,
+        minMonthlySalary: 40000,
+        requireKnownSalary: false,
+      },
+    },
+  );
+  assert.equal(remoteIntern.excludedReason, null);
+  assert.notEqual(remoteIntern.recommendation, 'skip');
+  assert.ok(remoteIntern.gaps.some((g) => /accepts candidates in India/.test(g)));
 });
 
 test('postingsFromHtml reads schema.org JobPosting blocks, including @graph', () => {

@@ -1,6 +1,6 @@
 # JobLoop
 
-JobLoop is a job-search agent for India. It runs on your computer, or every day on GitHub Actions with a hosted site. It fetches live roles located in India (plus remote roles open worldwide), scores them against your resume and preferences, prepares application drafts, and keeps a record you can review.
+JobLoop is a job-search agent for India. It runs on your computer, or every day on GitHub Actions with a hosted site. It fetches live roles located in India and fully remote roles from any country, scores them against your resume and preferences, prepares application drafts, and keeps a record you can review.
 
 - **You stay in control:** JobLoop never sends an application by itself. Each run prepares drafts for forms it supports (Greenhouse, Lever, Ashby). You check each draft and approve it, or apply on the job page yourself. Automatic submission is removed.
 - **Manual roles:** jobs on other company sites are listed with an "Open job page" button. After you apply there, press **Mark applied** to track it in your applications.
@@ -24,7 +24,7 @@ For development with hot reload, use `npm run dev` (web on http://127.0.0.1:5173
 
 ## India-only design and experience answers
 
-- **India only:** the app answers location questions with India, treats you as authorised to work in India, and only keeps jobs located in India or remote roles open worldwide. A remote role limited to the US, Europe or another region is dropped.
+- **India based:** the app answers location questions with India and treats you as authorised to work in India. It keeps jobs located in India and fully remote jobs from any country. On-site or hybrid jobs outside India are dropped. A remote role listed for another region stays, with a note to check that it accepts candidates in India.
 - **Total vs relevant experience:** during setup you give two numbers. Total experience is all work experience and is read from your resume when possible. Relevant experience is paid experience in the role you are targeting; enter 0 if you are switching fields. Questions about total or industry experience use the total. Questions about a specific skill, field or “relevant experience” use the relevant number. “Do you have N+ years…” questions become Yes or No from the same rule.
 
 ## Daily use
@@ -81,7 +81,7 @@ npm run export:static
 
 ## What the agent does in one run
 
-1. Fetches jobs from Indian job boards by default: **LinkedIn Jobs**, **Naukri**, **Indeed** (through web search), **Foundit**, **Instahyre**, **Internshala**, **Shine**, **Cutshort**, **Apna** and **Workable**. It also scans company career sites: Greenhouse (groww, slice, Razorpay), Lever (meesho, zeta, cred, Paytm), Ashby (atlan, navi, bolna), SmartRecruiters (Freshworks, Bosch), Workday (Salesforce) and the career pages listed in settings (Razorpay, Freshworks, Paytm, PhonePe). For each career page it follows links to applicant systems it finds and reads schema.org JobPosting data from the page. A headless browser also runs web searches (Yahoo, then Brave) for company career pages and Indeed postings. JobLoop is built for India: it keeps roles located in India and remote roles open worldwide, and drops everything else. The global remote feeds (Remotive, Arbeitnow, Remote OK, Jobicy) are off by default.
+1. Fetches jobs from Indian job boards by default: **LinkedIn Jobs**, **Naukri**, **Indeed** (through web search), **Foundit**, **Instahyre**, **Internshala**, **Shine**, **Cutshort**, **Apna** and **Workable**. It also scans company career sites: Greenhouse (groww, slice, Razorpay), Lever (meesho, zeta, cred, Paytm), Ashby (atlan, navi, bolna), SmartRecruiters (Freshworks, Bosch), Workday (Salesforce) and the career pages listed in settings (Razorpay, Freshworks, Paytm, PhonePe). For each career page it follows links to applicant systems it finds and reads schema.org JobPosting data from the page. A headless browser also runs web searches (Yahoo, then Brave) for company career pages and Indeed postings. JobLoop is built for India: it keeps roles located in India and remote roles open worldwide, and drops everything else. The global remote feeds (Remotive, Arbeitnow, Remote OK, Jobicy) are off by default. The hosted showcase turns them on to find fully remote roles and internships from other countries.
    - **Naukri:** JobLoop reads Naukri's public sitemaps. The job pages do not show their description to automated clients, so Naukri cards use the title, company, location and experience range from the job link. Open the card to read the full posting.
    - **Indeed:** Indeed blocks direct automated access, so JobLoop finds Indeed postings through web search results only. Results vary with the search engine.
    - **Limits:** search engines can rate-limit automated queries. When that happens the run uses the other sources. For a specific hidden posting, use **Add a job link**.

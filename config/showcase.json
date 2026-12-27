@@ -40,7 +40,7 @@
       ],
       "remote": "any",
       "employmentTypes": [],
-      "minScore": 60,
+      "minScore": 80,
       "dailyLimit": 8,
       "maxPerRun": 10,
       "maxAgeDays": 45,
@@ -50,7 +50,7 @@
       "includeInternships": true,
       "minMonthlySalary": 40000,
       "requireKnownSalary": false,
-      "topMatches": 15
+      "topMatches": 30
     },
     "automation": {
       "applyMode": "review",
@@ -61,10 +61,10 @@
       "headless": true
     },
     "sources": {
-      "remotive": false,
-      "arbeitnow": false,
-      "remoteok": false,
-      "jobicy": false,
+      "remotive": true,
+      "arbeitnow": true,
+      "remoteok": true,
+      "jobicy": true,
       "greenhouse": [
         "groww",
         "slice"
