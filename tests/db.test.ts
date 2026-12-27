@@ -30,13 +30,21 @@ test('settings round-trip and keep masked secrets', () => {
     ...initial,
     profile: { ...initial.profile, firstName: 'Test', email: 'test@example.com' },
     ai: { ...initial.ai, enabled: true, apiKey: 'sk-secret-123' },
-    sources: { ...initial.sources, adzuna: { ...initial.sources.adzuna, appKey: 'adzuna-secret' } },
+    sources: {
+      ...initial.sources,
+      adzuna: { ...initial.sources.adzuna, appKey: 'adzuna-secret' },
+      remotive: true,
+      remoteok: true,
+    },
   };
   dbm.saveSettings(withKeys);
   let saved = dbm.getSettings();
   assert.equal(saved.ai.apiKey, 'sk-secret-123');
   assert.equal(saved.sources.adzuna.appKey, 'adzuna-secret');
   assert.equal(saved.profile.firstName, 'Test');
+  assert.equal(saved.sources.remotive, true);
+  assert.equal(saved.sources.remoteok, true);
+  assert.equal(saved.sources.jobicy, false);
 
   // Sending the masked value back must keep the stored keys.
   dbm.saveSettings({

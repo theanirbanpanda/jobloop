@@ -175,7 +175,7 @@ function mergeSettings(raw: Partial<Settings> | null | undefined): Settings {
     sources: {
       ...d.sources,
       ...(r.sources ?? {}),
-      // Feed choices are fixed defaults (India boards on, global remote feeds off) so old saved settings cannot bring the global feeds back.
+      // India boards keep their defaults. The global remote feeds can be turned on in saved settings.
       linkedin: d.sources.linkedin,
       instahyre: d.sources.instahyre,
       internshala: d.sources.internshala,
@@ -187,10 +187,10 @@ function mergeSettings(raw: Partial<Settings> | null | undefined): Settings {
       apna: d.sources.apna,
       workable: d.sources.workable,
       websearch: d.sources.websearch,
-      remotive: d.sources.remotive,
-      arbeitnow: d.sources.arbeitnow,
-      remoteok: d.sources.remoteok,
-      jobicy: d.sources.jobicy,
+      remotive: typeof r.sources?.remotive === 'boolean' ? r.sources.remotive : d.sources.remotive,
+      arbeitnow: typeof r.sources?.arbeitnow === 'boolean' ? r.sources.arbeitnow : d.sources.arbeitnow,
+      remoteok: typeof r.sources?.remoteok === 'boolean' ? r.sources.remoteok : d.sources.remoteok,
+      jobicy: typeof r.sources?.jobicy === 'boolean' ? r.sources.jobicy : d.sources.jobicy,
       adzuna: { ...d.sources.adzuna, ...(r.sources?.adzuna ?? {}) },
       greenhouse: Array.isArray(r.sources?.greenhouse) ? r.sources.greenhouse : d.sources.greenhouse,
       lever: Array.isArray(r.sources?.lever) ? r.sources.lever : d.sources.lever,
